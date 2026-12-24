@@ -114,3 +114,7 @@ To use OpenRouter models as the teacher or the voice, create a key at [openroute
 | No sound | Check **Settings > Voice** and press **Play sample** |
 | Drawings take too long | Choose a faster model under **Settings > Models > Drawings** |
 | A drawing or a fact looks wrong | Models make mistakes. Ask Docent to check it, or try a stronger model |
+
+## License
+
+[MIT](LICENSE)
