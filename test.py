@@ -1,6 +1,7 @@
 """python3 test.py - checks uploads, the lesson store, and the board parsers (needs node)."""
-import io, json, re, subprocess, tempfile, threading, urllib.error, urllib.request, zipfile
+import io, json, re, subprocess, sys, tempfile, threading, urllib.error, urllib.request, zipfile
 from pathlib import Path
+sys.dont_write_bytecode = True  # leaves no __pycache__ behind
 import server
 
 b = io.BytesIO()

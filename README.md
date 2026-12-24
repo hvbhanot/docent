@@ -100,7 +100,7 @@ To use OpenRouter models as the teacher or the voice, create a key at [openroute
 | --- | --- |
 | `index.html` | The whole app: chat, whiteboard, voice and settings |
 | `server.py` | Serves the page, reads uploads, saves lessons, and passes requests to OpenRouter |
-| `data/` | Your lessons, and your OpenRouter key if you add one. Git ignores it |
+| `data/` | Your lessons, and your OpenRouter key if you add one. Docent creates it on first run and keeps it out of git |
 | `test.py` | Checks. Run `python3 test.py` (needs Node.js) |
 
 **Privacy.** The server only accepts connections from your own computer. With local models, your lessons and files stay on it. With a cloud or OpenRouter model, they are sent to that service. The page also loads its handwriting font and math display from the jsDelivr CDN, so it needs an internet connection.
