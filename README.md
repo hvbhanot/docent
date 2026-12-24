@@ -1,0 +1,116 @@
+<p align="center"><img src="docs/logo.svg" width="96" alt="Docent logo: a person standing beside a curve, together forming a D"></p>
+<h1 align="center">Docent</h1>
+<p align="center">A tutor that talks, writes and draws on a whiteboard, running on your own Ollama models.</p>
+
+![A lesson on derivatives: the transcript on the left, and the whiteboard with a hand-drawn graph on the right](docs/lesson.png)
+
+Give Docent a topic, a problem or your notes. It plans a course, teaches it aloud one section at a time, and stops to check that you are following. You can interrupt with a question whenever you like.
+
+## Set up
+
+![Whiteboard: 1. Install Ollama. 2. Pull a teacher and a voice. 3. Run python3 server.py. 4. Open 127.0.0.1:8777](docs/setup.png)
+
+Docent is built and tested on macOS. It needs Python 3 and has no Python packages to install.
+
+**1. Install [Ollama](https://ollama.com/download)** and open it. The voice below needs version 0.40.9 or newer.
+
+**2. Pull a teacher and a voice.**
+
+```sh
+ollama signin                               # only for cloud models
+ollama pull deepseek-v4.1-flash:cloud       # the teacher
+ollama pull phonon                          # the voice, 112 MB, runs on your Mac
+```
+
+The teacher can be any Ollama chat model. Names ending in `cloud` run on Ollama's servers, and the rest run on your Mac. Small local models work, but they explain and draw less well.
+
+**3. For PDFs, install poppler** (optional).
+
+```sh
+brew install poppler
+```
+
+**4. Download and start Docent.**
+
+```sh
+git clone https://github.com/hvbhanot/docent.git
+cd docent
+python3 server.py
+```
+
+**5. Open <http://127.0.0.1:8777>.** Press Ctrl+C in the terminal to stop. If that port is taken, pick another one with `python3 server.py 9000`.
+
+## Start a lesson
+
+![The home page: a greeting, a message box, and the six learning modes](docs/home.png)
+
+1. Type what you want to learn. Use **+** to attach PDF, PowerPoint, Word, text or image files, or drop them on the page. Images and scanned PDFs need a model that can read images.
+2. Pick a mode.
+3. Press Enter. Docent designs the course, then starts by itself. Keep the tab open while it does.
+
+| Mode | What happens |
+| --- | --- |
+| Lecture | Docent explains it in full at the board, one section at a time |
+| Guided discovery | It asks the questions, and you reason your way to the answer |
+| Problem coach | You work through a problem together, and you do the key steps |
+| Practice test | Scored questions that adapt to what you miss |
+| Flashcards | Quick recall. The cards you miss come back |
+| Teach it back | You explain it, and Docent finds the gaps |
+
+Lessons are saved as you go. The home page offers to carry on with your last unfinished course.
+
+## During a lesson
+
+![Whiteboard: a sketch of the lesson screen with five numbered parts](docs/tour.png)
+
+1. **Title.** Opens the outline, where you can jump to any section.
+2. **Transcript.** Click a line to go back to that spot. When Docent isn't teaching, it also says the line again.
+3. **Message box.** Ask anything, even while Docent is talking. The buttons below it pause, skip ahead, quiz you or start the next section.
+4. **Board.** Drag to move around it.
+5. **Chat button.** Hides the transcript and gives the board the full width.
+
+Questions pop up along the way, with an explanation after you answer.
+
+![A popup question about a right triangle, answered correctly, with the explanation below](docs/quiz.png)
+
+| Key | Action |
+| --- | --- |
+| Enter | Send |
+| Shift+Enter | New line |
+| Arrow keys, `+`, `-` | Move and zoom the board, once you have clicked it |
+| Cmd or Ctrl + scroll, or pinch | Zoom |
+| Esc | Close a question |
+
+## Settings
+
+- **Models:** the teacher, a separate model for drawings (a fast one shortens the wait), and thinking before answering.
+- **Voice:** voice model, voice, speed and captions. If you have no voice model, choose "Mac system voice".
+- **Teaching:** your level, how detailed the explanations are, and instructions used in every lesson.
+- **Appearance:** dark or light theme, whiteboard or blackboard, and handwriting size.
+
+### OpenRouter (optional)
+
+To use OpenRouter models as the teacher or the voice, create a key at [openrouter.ai/keys](https://openrouter.ai/keys) and paste it into **Settings > Models**. Usage is billed to your OpenRouter account.
+
+## How it works
+
+![Whiteboard: the browser talks to Ollama directly and to server.py, which saves lessons in data/ and reaches OpenRouter only if you connect it](docs/how-it-works.png)
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | The whole app: chat, whiteboard, voice and settings |
+| `server.py` | Serves the page, reads uploads, saves lessons, and passes requests to OpenRouter |
+| `data/` | Your lessons, and your OpenRouter key if you add one. Git ignores it |
+| `test.py` | Checks. Run `python3 test.py` (needs Node.js) |
+
+**Privacy.** The server only accepts connections from your own computer. With local models, your lessons and files stay on it. With a cloud or OpenRouter model, they are sent to that service. The page also loads its handwriting font and math display from the jsDelivr CDN, so it needs an internet connection.
+
+## If something goes wrong
+
+| Problem | Fix |
+| --- | --- |
+| "Could not reach Ollama on port 11434" | Open the Ollama app, or run `ollama serve` |
+| "pdftotext is missing" | Run `brew install poppler` |
+| No sound | Check **Settings > Voice** and press **Play sample** |
+| Drawings take too long | Choose a faster model under **Settings > Models > Drawings** |
+| A drawing or a fact looks wrong | Models make mistakes. Ask Docent to check it, or try a stronger model |
