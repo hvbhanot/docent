@@ -48,7 +48,9 @@ button.icon.primary{color:var(--room)}button.icon.primary:hover{color:var(--room
 .lesson:hover .open,.lesson:focus-within .open{padding-right:40px}
 .lesson .del{position:absolute;right:2px;top:2px;height:32px;padding:0 8px;color:var(--dim);opacity:0}.lesson .del:hover{color:var(--ink)}
 .lesson:hover .del,.lesson .del:focus-visible,.lesson .del.sure{opacity:1}.lesson .del.sure{color:var(--bad);background:var(--raise);font-size:13px}
-#openSettings{margin:6px 8px 8px;justify-content:flex-start;gap:10px;padding:9px 10px;flex:none}
+#openSettings,#signOut{margin:6px 8px 0;justify-content:flex-start;gap:10px;padding:9px 10px;flex:none}#signOut{margin:0 8px 8px}
+#people .row{justify-content:flex-end}#rail .hint{margin-left:auto;overflow:hidden;text-overflow:ellipsis}
+body:not(.admin) .admins{display:none}
 .grip{position:absolute;right:0;top:0;bottom:0;width:6px;min-width:0!important;cursor:col-resize;touch-action:none;z-index:2}
 .grip:hover,.grip:focus-visible{background:var(--line);outline:0}
 
@@ -200,6 +202,11 @@ dialog h2{font:600 15px/1.4 var(--ui);margin:0}
 .opts [aria-selected=true]{color:var(--accent)}
 #orKeyRow.on .off,#orKeyRow:not(.on) .on{display:none}
 #orNote.bad{color:var(--bad)}
+#login{width:min(360px,calc(100vw - 24px));height:fit-content;padding:28px}#login[open]{display:block}
+#login::backdrop{background:var(--board)}
+#login form{display:flex;flex-direction:column;gap:14px}#login h2{font-size:20px}#login p{margin:-8px 0 0;color:var(--dim)}#login .mark{width:36px;height:36px}
+#login label{display:grid;gap:5px}#login input{width:100%;background:var(--board);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+#login button{padding:9px}#loginNote{color:var(--bad)}#loginNote.info{color:var(--good)}#loginNote:empty{display:none}
 
 @media (max-width:820px){
   body,body.slim{grid-template-columns:minmax(0,1fr)}
@@ -233,13 +240,15 @@ dialog h2{font:600 15px/1.4 var(--ui);margin:0}
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.400 3.400 0 0 1 5 5l-8.500 8.500a1.700 1.700 0 0 1-2.500-2.500L14.500 7.500"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3M15 8l4 4-4 4M19 12H10"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
 </svg>
 <aside id="rail" aria-label="Lessons">
   <div id="brand"><b><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-guide"/><use class="v" href="#m-voice"/></svg>Docent</b><button id="collapse" class="icon" aria-label="Close side bar" title="Close side bar"><svg class="i"><use href="#i-side"/></svg></button></div>
   <button id="newLesson"><svg class="i"><use href="#i-edit"/></svg>New lesson</button>
   <nav id="lessons" class="list" aria-label="Lessons" data-empty="Your lessons will appear here."></nav>
-  <button id="openSettings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+  <button id="openSettings"><svg class="i"><use href="#i-gear"/></svg>Settings<span id="waiting" class="hint admins"></span></button>
+  <button id="signOut"><svg class="i"><use href="#i-out"/></svg>Sign out<span id="who" class="hint"></span></button>
   <div id="grip" class="grip" role="separator" aria-orientation="vertical" aria-label="Resize side bar" tabindex="0"></div>
 </aside>
 
@@ -282,15 +291,23 @@ dialog h2{font:600 15px/1.4 var(--ui);margin:0}
   <div id="popup" role="dialog" aria-label="Question" hidden><div class="box"><header><span id="popCount"></span><button id="popClose" class="icon" aria-label="Skip this question"><svg class="i"><use href="#i-x"/></svg></button></header><div id="popBody"></div><footer id="popFoot"></footer></div></div>
 </div>
 
+<dialog id="login" aria-labelledby="loginTitle"><form>
+  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><use href="#m-guide"/><use class="v" href="#m-voice"/></svg>
+  <h2 id="loginTitle"></h2><p id="loginAbout"></p>
+  <label>Name<input id="loginName" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="40" required autofocus></label>
+  <label>Password<input type="password" id="loginPassword" required></label>
+  <div id="loginNote" role="status"></div>
+  <button class="primary" id="loginGo"></button><button type="button" id="loginSwap"></button>
+</form></dialog>
 <dialog id="settings" aria-labelledby="settingsTitle">
   <header><h2 id="settingsTitle">Settings</h2><button id="closeSettings" class="icon" aria-label="Close settings"><svg class="i"><use href="#i-x"/></svg></button></header>
-  <div id="panes" role="tablist"><button role="tab" data-pane="models">Models</button><button role="tab" data-pane="voices">Voice</button><button role="tab" data-pane="teaching">Teaching</button><button role="tab" data-pane="looks">Appearance</button></div>
+  <div id="panes" role="tablist"><button role="tab" data-pane="models">Models</button><button role="tab" data-pane="voices">Voice</button><button role="tab" data-pane="teaching">Teaching</button><button role="tab" data-pane="looks">Appearance</button><button role="tab" data-pane="people" class="admins">People</button></div>
   <section class="pane" id="p-models">
     <div class="set"><label for="model">Teacher<small id="modelNote"></small></label><select id="model" data-search="Search models"></select></div>
     <div class="set"><label for="artist">Drawings<small>A fast model here shortens the wait for pictures</small></label><select id="artist" data-search="Search drawing models"><option value="">Same as teacher</option></select></div>
     <div class="set"><label for="think">Think before answering<small>Slower to start, better on hard problems</small></label><input type="checkbox" id="think"></div>
-    <div class="set wide" id="orKeyRow">
-      <label for="orKey">OpenRouter<small class="off">Add your API key to use OpenRouter models as the teacher and the voice. Create one at openrouter.ai/keys. It is saved on this Mac only, in data/openrouter.key.</small><small class="on">Connected. OpenRouter models are in the Teacher and Voice model lists, and usage is billed to your OpenRouter account.</small></label>
+    <div class="set wide admins" id="orKeyRow">
+      <label for="orKey">OpenRouter<small class="off">Add your API key to use OpenRouter models as the teacher and the voice. Create one at openrouter.ai/keys. It is saved on the server only, in data/openrouter.key. Everyone you allow can use it, and only you can change it.</small><small class="on">Connected. OpenRouter models are in the Teacher and Voice model lists, and what everyone uses is billed to your OpenRouter account.</small></label>
       <form class="pair off" id="orForm"><input type="password" id="orKey" autocomplete="off" spellcheck="false" placeholder="sk-or-..."><button class="primary">Connect</button></form>
       <div class="on"><button id="orRemove" class="line">Remove key</button></div>
       <small id="orNote" role="status"></small>
@@ -312,10 +329,15 @@ dialog h2{font:600 15px/1.4 var(--ui);margin:0}
     <div class="set"><label for="surface">Board</label><select id="surface"><option value="white">Whiteboard</option><option value="black">Blackboard</option></select></div>
     <div class="set"><label for="size">Handwriting size</label><select id="size"><option value="26px">Small</option><option value="30px" selected>Medium</option><option value="35px">Large</option><option value="40px">Extra large</option></select></div>
   </section>
+  <section class="pane" id="p-people" hidden>
+    <div class="set wide"><small>People ask for an account on the sign-in screen, and can sign in once you allow them. Blocking someone keeps their lessons. Deleting them does not.</small></div>
+    <div id="people"></div>
+    <small id="peopleNote" role="status"></small>
+  </section>
 </dialog>
 
 <script>
-const OLLAMA = 'http://127.0.0.1:11434';
+const OLLAMA = '/api/ollama'; // server.py passes these on, so it works from any device
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 // Scrolls only this box. scrollIntoView also moved the whole side bar.
@@ -804,7 +826,7 @@ function fetchSpeech(text, signal) {
       let res;
       for (let tries = 0; ; tries++) { // a busy model often answers the second time
         try {
-          res = await fetch(or ? '/api/openrouter/speech' : OLLAMA + '/v1/audio/speech', { method: 'POST', body: JSON.stringify(ask), signal: AbortSignal.any([AbortSignal.timeout(45000), ...(signal ? [signal] : [])]) });
+          res = await web(or ? '/api/openrouter/speech' : OLLAMA + '/v1/audio/speech', { method: 'POST', body: JSON.stringify(ask), signal: AbortSignal.any([AbortSignal.timeout(45000), ...(signal ? [signal] : [])]) });
           if (res.ok) break;
           throw Error((or && (await res.json().catch(() => ({}))).error) || 'error ' + res.status);
         } catch (e) { if (tries === 2 || signal?.aborted || e.name === 'TimeoutError' || [400, 401, 402, 404].includes(res?.status)) throw e; await sleep(700 * 3 ** tries); }
@@ -1224,7 +1246,7 @@ function forOpenRouter(b, m) {
 async function streamOpenRouter(body, m, signal, onText) {
   // A model that sends neither words nor thoughts for a minute is given up on
   const quiet = new AbortController(); let timer; const alive = () => { clearTimeout(timer); timer = setTimeout(() => quiet.abort(Error(`${m.label} did not answer within a minute. Try again or choose another model.`)), 60000); };
-  const both = AbortSignal.any([signal, quiet.signal]), go = b => { alive(); return fetch('/api/openrouter/chat', { method: 'POST', body: JSON.stringify(b), signal: both }); };
+  const both = AbortSignal.any([signal, quiet.signal]), go = b => { alive(); return web('/api/openrouter/chat', { method: 'POST', body: JSON.stringify(b), signal: both }); };
   try {
   const b = forOpenRouter(body, m); let res = await go(b);
   if (res.status === 400 && b.reasoning) { delete b.reasoning; res = await go(b); }
@@ -1245,7 +1267,7 @@ async function streamOpenRouter(body, m, signal, onText) {
 }
 async function stream(body, signal, onText) {
   const m = models.find(x => x.name === body.model); if (m?.openrouter) return streamOpenRouter(body, m, signal, onText);
-  const go = b => fetch(OLLAMA + '/api/chat', { method: 'POST', body: JSON.stringify(b), signal });
+  const go = b => web(OLLAMA + '/api/chat', { method: 'POST', body: JSON.stringify(b), signal });
   let res = await go(body);
   if (res.status === 400 && 'think' in body) { const { think, ...rest } = body; res = await go(rest); } // some models cannot turn thinking off
   if (!res.ok) throw Error((await res.json().catch(() => ({}))).error || `Ollama returned ${res.status}`);
@@ -1325,7 +1347,7 @@ async function ask(text, label = text, section = null) {
   await reading;
   msg.content = r.blocks.map(b => `@${b.type} ${b.body}`).join('\n');
   run = null;
-  if (error) addError(error instanceof TypeError && model.openrouter ? 'The connection to OpenRouter was lost. Try again.' : error instanceof TypeError ? 'Could not reach Ollama on port 11434. Is it running?' : error.message);
+  if (error) addError(error instanceof TypeError ? 'The connection to Docent was lost. Try again.' : error.message);
   else if (!r.blocks.length) addError('The model sent an empty reply. Try again or choose another model.');
   if (!r.blocks.length) { lesson.messages.splice(-2); lesson.results.unshift(...results); $('question').value ||= text; $('caption').textContent = ''; }
   else if (teaching && !error) lesson.open = false;
@@ -1406,7 +1428,76 @@ function save() {
   const body = JSON.stringify(l);
   saving = saving.then(() => api('/api/lessons/' + l.id, { method: 'PUT', body })).catch(e => addError('Lesson not saved: ' + e.message));
 }
-async function api(url, opt) { const r = await fetch(url, opt), j = await r.json(); if (!r.ok) throw Error(j.error); return j; }
+async function web(url, opt) {
+  const r = await fetch(url, opt);
+  if (r.status !== 401 || !(await r.clone().json().catch(() => ({}))).login) return r;
+  await signIn(); return web(url, opt); // the sign-in ran out: ask again, then carry on
+}
+async function api(url, opt) {
+  const r = await web(url, opt), j = await r.json().catch(() => ({ error: r.status === 413 ? 'It is too large to send.' : `The server answered with error ${r.status}. Try again.` })); // a tunnel's own error pages are not JSON
+  if (!r.ok) throw Error(j.error); return j;
+}
+
+/* ---------- accounts ---------- */
+let me = {}, signing = null; // me: { name, admin }
+const LOGIN = { // title, explanation, button, the other choice
+  signin: ['Sign in to Docent', '', 'Sign in', 'Ask for an account'],
+  ask: ['Ask for an account', 'You can sign in once the admin allows you.', 'Send request', 'Back to sign in'] };
+function loginMode(mode, note = '') {
+  [$('loginTitle').textContent, $('loginAbout').textContent, $('loginGo').textContent, $('loginSwap').textContent] = LOGIN[mode];
+  $('login').dataset.mode = mode; $('loginAbout').hidden = mode === 'signin';
+  $('loginPassword').autocomplete = mode === 'signin' ? 'current-password' : 'new-password';
+  $('loginNote').textContent = note; $('loginNote').className = note && 'info';
+}
+$('loginSwap').onclick = () => loginMode($('login').dataset.mode === 'ask' ? 'signin' : 'ask');
+$('login').onclose = () => { if (signing) $('login').showModal(); }; // Esc does not skip it
+// Settings live in this browser, so each account's are put away when another one signs in
+function switchTo(name) {
+  const was = localStorage.account, keys = Object.keys(localStorage).filter(k => k !== 'account' && !k.startsWith('settings:'));
+  if (was) { localStorage['settings:' + was] = JSON.stringify(Object.fromEntries(keys.map(k => [k, localStorage[k]]))); keys.forEach(k => localStorage.removeItem(k)); }
+  if (name) { Object.assign(localStorage, JSON.parse(localStorage['settings:' + name] || '{}')); localStorage.account = name; } else localStorage.removeItem('account');
+}
+addEventListener('storage', e => { if (e.key === 'account') location.reload(); }); // another tab changed accounts
+function signIn() { // one dialog, however many requests are waiting for it
+  return signing ??= new Promise(done => {
+    if (run && !paused) setPaused(true);
+    loginMode('signin'); $('login').showModal();
+    $('login').querySelector('form').onsubmit = async e => {
+      e.preventDefault(); const mode = $('login').dataset.mode; $('loginGo').disabled = true; $('loginNote').textContent = '';
+      try {
+        const r = await api(mode === 'signin' ? '/api/session' : '/api/account', { method: 'POST', body: JSON.stringify({ name: $('loginName').value, password: $('loginPassword').value }) });
+        if (r.waiting) return loginMode('signin', 'Request sent. You can sign in once the admin allows you.');
+        if (r.name !== me.name) { if (localStorage.account !== r.name) switchTo(r.name); return location.reload(); } // someone else: start clean
+        $('loginPassword').value = ''; signing = null; $('login').close(); done();
+      } catch (err) { $('loginNote').className = ''; $('loginNote').textContent = err instanceof TypeError ? 'Could not reach Docent. Is server.py running?' : err.message; $('loginPassword').select(); }
+      finally { $('loginGo').disabled = false; }
+    };
+  });
+}
+async function listPeople() {
+  const people = await api('/api/people'), waiting = people.filter(p => p.allowed === null).length;
+  $('waiting').textContent = waiting ? waiting + ' waiting' : '';
+  $('peopleNote').textContent = people.length ? '' : 'Nobody has asked for an account yet.';
+  $('people').replaceChildren(...people.map(p => {
+    const row = el('div', 'set'), name = el('span', '', p.name), does = el('div', 'row'), set = el('button', 'line', p.allowed ? 'Block' : 'Allow');
+    name.append(el('small', '', p.allowed === null ? 'Waiting for you' : p.allowed ? 'Allowed' : 'Blocked')); set.setAttribute('aria-label', set.textContent + ' ' + p.name);
+    const send = async opt => { try { await api('/api/people/' + p.id, opt); await listPeople(); } catch (e) { $('peopleNote').textContent = e.message; } };
+    set.onclick = () => send({ method: 'PUT', body: JSON.stringify({ allowed: !p.allowed }) }); does.append(set);
+    if (!p.allowed) {
+      const del = el('button', 'line', 'Delete'); del.setAttribute('aria-label', 'Delete ' + p.name); does.append(del);
+      del.onclick = () => { // second click confirms
+        if (del.classList.contains('sure')) return send({ method: 'DELETE' });
+        const text = p.allowed === null ? 'Delete request?' : 'Delete with lessons?'; del.classList.add('sure'); del.textContent = text; del.setAttribute('aria-label', text);
+        setTimeout(() => { del.classList.remove('sure'); del.textContent = 'Delete'; del.setAttribute('aria-label', 'Delete ' + p.name); }, 3000);
+      };
+    }
+    row.append(name, does); return row;
+  }));
+}
+$('signOut').onclick = async () => {
+  await home(); await api('/api/session', { method: 'DELETE' }); // home() saves the open lesson first
+  switchTo(null); location.href = '/';
+};
 
 /* ---------- pages ---------- */
 function show(inLesson) {
@@ -1479,7 +1570,7 @@ function showFiles() {
 function start() {
   const mode = document.querySelector('#modes input:checked').value, text = $('prompt').value.trim() || (pending.length ? MODES[mode].file : '');
   if (!text) return $('prompt').focus();
-  if (!current()) { $('homeHint').textContent = 'No model found. Start Ollama and reload, or connect OpenRouter in Settings.'; return; }
+  if (!current()) { $('homeHint').textContent = 'No model found. The admin needs to start Ollama, or connect OpenRouter in Settings.'; return; }
   lesson = { id: crypto.randomUUID(), title: text.slice(0, 70), mode, materials: pending, messages: [], results: [] };
   pending = []; $('prompt').value = ''; showFiles();
   show(true); $('title').textContent = lesson.title; clearBoard(); score(); localStorage.mode = mode;
@@ -1532,8 +1623,8 @@ function applySettings() {
   $('view').classList.toggle('white', $('surface').value === 'white'); $('stage').classList.toggle('nocaptions', !$('captions').checked);
   player.playbackRate = speed();
   $('think').disabled = !m?.capabilities?.includes('thinking');
-  $('modelNote').textContent = !m ? 'No chat model found in Ollama' : (m.openrouter ? 'Runs on OpenRouter: your files are sent there' : isCloud(m) ? 'Runs on Ollama cloud: your files are sent there' : 'Runs on this Mac') + (m.capabilities?.includes('vision') ? '. Reads images.' : '. Cannot read images.');
-  $('speakerNote').textContent = by === 'off' ? 'Lessons are shown as captions only' : by === 'mac' ? 'Built into macOS' : by.startsWith('openrouter/') ? 'Runs on OpenRouter, billed per line spoken' : /[:-]cloud$/.test(by) ? 'Runs on Ollama cloud' : 'Runs on this Mac through Ollama';
+  $('modelNote').textContent = !m ? 'No chat model found in Ollama' : (m.openrouter ? 'Runs on OpenRouter: your files are sent there' : isCloud(m) ? 'Runs on Ollama cloud: your files are sent there' : 'Runs on the Docent server') + (m.capabilities?.includes('vision') ? '. Reads images.' : '. Cannot read images.');
+  $('speakerNote').textContent = by === 'off' ? 'Lessons are shown as captions only' : by === 'mac' ? 'Built into your device' : by.startsWith('openrouter/') ? 'Runs on OpenRouter, billed per line spoken' : /[:-]cloud$/.test(by) ? 'Runs on Ollama cloud' : 'Runs on the Docent server';
   $('homeModel').firstElementChild.textContent = m ? m.label || m.name : 'Choose a model';
   for (const p of pickers) p();
 }
@@ -1593,7 +1684,7 @@ $('orForm').onsubmit = async e => {
 };
 $('orRemove').onclick = async () => { await api('/api/openrouter', { method: 'DELETE' }); await loadModels(); };
 for (const b of document.querySelectorAll('[data-set]')) b.onclick = () => { setPane(b.dataset.set); $('settings').showModal(); };
-$('openSettings').onclick = () => { toggleMenu(false); $('settings').showModal(); };
+$('openSettings').onclick = () => { toggleMenu(false); $('settings').showModal(); if (me.admin) listPeople(); };
 $('closeSettings').onclick = () => $('settings').close();
 $('settings').onclick = e => { if (e.target === $('settings')) $('settings').close(); };
 speechSynthesis.onvoiceschanged = () => { if ($('speaker').value === 'mac') { fillVoices(); applySettings(); } };
@@ -1670,13 +1761,13 @@ async function loadModels() {
   const problems = [];
   await Promise.all([(async () => {
     try {
-      const all = (await (await fetch(OLLAMA + '/api/tags')).json()).models;
+      const all = (await api(OLLAMA + '/api/tags')).models;
       models.push(...all.filter(m => !m.capabilities || m.capabilities.includes('completion')));
       await Promise.all(all.filter(m => m.capabilities?.includes('speech')).map(async m => {
-        const info = await (await fetch(OLLAMA + '/api/show', { method: 'POST', body: JSON.stringify({ model: m.name }) })).json();
+        const info = await api(OLLAMA + '/api/show', { method: 'POST', body: JSON.stringify({ model: m.name }) });
         speechVoices[m.name] = info.voices?.length ? info.voices : ['default'];
       }));
-    } catch { problems.push('Ollama is not running'); }
+    } catch { problems.push('Docent could not reach Ollama'); }
   })(), (async () => {
     const { connected } = await api('/api/openrouter').catch(() => ({})); $('orKeyRow').classList.toggle('on', !!connected);
     if (!connected) return;
@@ -1697,16 +1788,21 @@ async function loadModels() {
   const dollars = p => { const v = +p.completion * 1e6; return v < 0 ? '' : v ? `$${+(+p.prompt * 1e6).toPrecision(3)} / $${+v.toPrecision(3)} per M` : 'free'; };
   const entry = m => { const o = option(m.name, m.label || m.name); o.dataset.note = [m.price && dollars(m.price), m.capabilities?.includes('vision') && 'images', m.reasoning?.mandatory && 'always thinks'].filter(Boolean).join(', '); return o; };
   const local = Object.keys(speechVoices).filter(n => !n.startsWith('openrouter/')), remote = Object.keys(speechVoices).filter(n => n.startsWith('openrouter/'));
-  for (const id of ['model', 'artist']) fill($(id), [['On this Mac', models.filter(m => !isCloud(m)).map(entry)], ['Ollama cloud', models.filter(m => isCloud(m) && !m.openrouter).map(entry)], ['OpenRouter', models.filter(m => m.openrouter).map(entry)]]);
+  for (const id of ['model', 'artist']) fill($(id), [['On the Docent server', models.filter(m => !isCloud(m)).map(entry)], ['Ollama cloud', models.filter(m => isCloud(m) && !m.openrouter).map(entry)], ['OpenRouter', models.filter(m => m.openrouter).map(entry)]]);
   $('artist').prepend(option('', 'Same as teacher')); $('artist').value = '';
-  fill($('speaker'), [['On this Mac', [...local.map(n => option(n, n)), option('mac', 'Mac system voice')]], ['OpenRouter', remote.map(n => option(n, n.slice(11)))], ['No voice', [option('off', 'Off')]]]);
+  fill($('speaker'), [['On the Docent server', local.map(n => option(n, n))], ['On your device', [option('mac', 'Your device\'s own voice')]], ['OpenRouter', remote.map(n => option(n, n.slice(11)))], ['No voice', [option('off', 'Off')]]]);
   for (const id of ['model', 'artist', 'speaker']) { // keep a saved choice that is missing right now, and say so, instead of switching
     const v = localStorage[id]; if (v && ![...$(id).options].some(o => o.value === v)) $(id).append(option(v, v.replace('openrouter/', '') + ' (not available)'));
   }
   SAVED.forEach(restore); fillVoices(); applySettings();
 }
 SAVED.forEach(restore); applySettings(); speechSynthesis.getVoices();
-addEventListener('load', async () => { await loadModels(); route(); });
+addEventListener('load', async () => {
+  me = await api('/api/session'); if (!me.name) return signIn();
+  if (localStorage.account !== me.name) { switchTo(me.name); return location.reload(); }
+  $('who').textContent = me.name; document.body.classList.toggle('admin', me.admin); if (me.admin) listPeople();
+  await loadModels(); route();
+});
 </script>
 </body>
 </html>
