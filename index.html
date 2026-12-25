@@ -392,7 +392,8 @@ function parse(src, done) {
   marks.forEach((m, i) => {
     const last = i === marks.length - 1;
     if (last && !done) return;
-    const body = src.slice(m.index + m[0].length, last ? undefined : marks[i + 1].index).replace(/^```.*$/gm, '').trim();
+    let body = src.slice(m.index + m[0].length, last ? undefined : marks[i + 1].index).replace(/^```.*$/gm, '').trim();
+    if (m[1] === 'say') body = speakable(body);
     if (body) out.push({ type: m[1], body });
   });
   return out;
@@ -414,6 +415,60 @@ function parseQuiz(body) {
 }
 // Some models escape LaTeX twice (\\\\frac). A real line break before a letter only occurs inside an environment.
 const fixTex = src => /\\begin/.test(src) ? src.replace(/\\\\(?=(begin|end|frac|text|operatorname|sum|int|left|right|cdot|quad|mu|sigma|theta|bar|hat|sqrt)\b)/g, '\\') : src.replace(/\\\\(?=[a-zA-Z,;:!{}|])/g, '\\');
+// Models slip LaTeX into @say although the prompt forbids it, so it is turned into words before it is spoken, captioned or saved.
+// ponytail: covers the notation tutors say aloud; an unknown command is read by its name (\theta -> "theta").
+const pairs = s => Object.fromEntries(s.split(';').map(p => p.trim().split('=')));
+const SAID = pairs(`infty=infinity;cdot=times;times=times;ast=times;div=divided by;pm=plus or minus;mp=minus or plus;le=is less than or equal to;leq=is less than or equal to;ge=is greater than or equal to;geq=is greater than or equal to;lt=is less than;gt=is greater than;ll=is much less than;gg=is much greater than;ne=is not equal to;neq=is not equal to;approx=is approximately;equiv=is equivalent to;sim=is distributed as;propto=is proportional to;perp=is perpendicular to;in=in;notin=is not in;subset=is a subset of;subseteq=is a subset of;cup=union;cap=intersection;to=goes to;rightarrow=goes to;longrightarrow=goes to;mapsto=maps to;Rightarrow=implies;implies=implies;iff=if and only if;Leftrightarrow=if and only if;forall=for all;exists=there exists;mid=given;nabla=the gradient of;emptyset=the empty set;neg=not;land=and;wedge=and;lor=or;vee=or;circ=composed with;ell=l;varepsilon=epsilon;varphi=phi;vartheta=theta;sin=sine;cos=cosine;tan=tangent;ln=natural log;dots=and so on;ldots=and so on;cdots=and so on;Pr=P;langle=;rangle=;quad=;qquad=;limits=;nolimits=;displaystyle=;textstyle=;nonumber=;hline=`);
+const GLYPH = pairs('α=alpha;β=beta;γ=gamma;δ=delta;ε=epsilon;ζ=zeta;η=eta;θ=theta;κ=kappa;λ=lambda;μ=mu;ν=nu;ξ=xi;π=pi;ρ=rho;σ=sigma;τ=tau;φ=phi;ϕ=phi;χ=chi;ψ=psi;ω=omega;Γ=Gamma;Δ=Delta;Θ=Theta;Λ=Lambda;Π=Pi;Σ=Sigma;Φ=Phi;Ψ=Psi;Ω=Omega;∞=infty;×=times;·=cdot;÷=div;±=pm;≤=le;≥=ge;≠=ne;≈=approx;≡=equiv;∼=sim;∝=propto;∈=in;∉=notin;⊂=subset;⊆=subseteq;∪=cup;∩=cap;→=to;⇒=implies;⇔=iff;∀=forall;∃=exists;∇=nabla;∂=partial;∑=sum;∏=prod;∫=int;√=sqrt');
+const GLYPHS = RegExp(`[${Object.keys(GLYPH).join('')}]`, 'g'), LATEXY = RegExp(`[\\\\$^_{}\`*²³−${Object.keys(GLYPH).join('')}]`);
+function speakable(src) {
+  if (!LATEXY.test(src)) return src;
+  const maths = /(\$\$[^$]+\$\$|\$(?!\s)[^$\n]*[^$\s]\$(?!\d)|\$[^$\s]\$(?!\d)|\\\(.+?\\\)|\\\[.+?\\\])/s;
+  return fixTex(src).replace(GLYPHS, g => `\\${GLYPH[g]} `).replace(/²/g, '^2').replace(/³/g, '^3').replace(/−/g, '\\minus ')
+    .split(maths).map((part, i) => i % 2 ? sayTex(part.replace(/^(\$+|\\[([])|(\$+|\\[)\]])$/g, ''), true).trim() : sayTex(part, false)).join('')
+    .replace(/\s+/g, ' ').replace(/ +(?=[,.;:!?)](?!\d))/g, '').replace(/\( +/g, '(').trim();
+}
+// maths: letters are separate symbols and - + = are words. Otherwise it is prose, where only the LaTeX in it changes.
+function sayTex(src, maths) {
+  const t = src.replace(/\\(left|right|[bB]igg?[lrm]?)(?![a-zA-Z])\.?/g, '').replace(/(\\[dtc]?frac)\s*(\d)\s*(\d)/g, '$1{$2}{$3}').match(/\\[a-zA-Z]+\*?|\\.|\|\||\d+(?:[.,]\d+)*|[a-zA-Z]+|\s+|./gsu) || [];
+  let i = 0;
+  const gap = () => { while (/^\s+$/.test(t[i] || '')) i++; };
+  const group = (end, m) => { let s = ''; while (i < t.length && t[i] !== end && t[i] !== '}') s += one(m); if (t[i] === end) i++; return s.replace(/\s+/g, ' ').trim(); };
+  const arg = (m = true) => { gap(); const k = t[i];
+    if (k === '{' || k === '(') { i++; return group(k === '{' ? '}' : ')', m); }
+    return k === '-' || k === '\\minus' ? (i++, 'minus ' + arg(m)) : k == null || k === '}' ? '' : one(m).trim(); };
+  const one = m => {
+    const k = t[i++], before = t[i - 2] || '';
+    if (k[0] === '\\') {
+      const name = k.slice(1).replace('*', '');
+      if (!/[a-zA-Z]/.test(name)) return name === '\\' ? ', ' : name === '|' ? ` the norm of ${group('\\|', true)} ` : /[%$#_]/.test(name) ? name : name === '&' ? ' and ' : ' ';
+      if (/^([dtc]?frac)$/.test(name)) { const a = arg(), b = arg(); return ` ${a} ${/^(d|partial)\b/.test(a) && /^(d|partial)\b/.test(b) ? 'by' : / (plus|minus) /.test(a) ? 'all over' : 'over'} ${b} `; }
+      if (/^[dt]?binom$/.test(name)) return ` ${arg()} choose ${arg()} `;
+      if (name === 'sqrt') { let n = ''; if (t[i] === '[') { i++; n = group(']', true); } return ` the ${{ '': 'square', 2: 'square', 3: 'cube' }[n] ?? n + 'th'} root of ${arg()} `; }
+      if (/^(sum|prod|i*nt|oint|lim)$/.test(name)) {
+        let lo = '', hi = ''; for (gap(); /^([_^]|\\(no)?limits)$/.test(t[i] || ''); gap()) { const at = t[i++]; if (at === '_') lo = arg(); else if (at === '^') hi = arg(); }
+        const what = { sum: 'sum', prod: 'product', lim: 'limit' }[name] || 'integral';
+        return ` the ${what} ${lo && (what === 'limit' ? 'as ' : hi ? 'from ' : 'over ') + lo} ${hi && 'to ' + hi} of `; }
+      if (/^(wide)?(hat|tilde)$|^(bar|vec|dot|ddot|overline)$/.test(name)) return ` ${arg()} ${{ ddot: 'double dot', overline: 'bar', vec: 'vector' }[name] || name.replace('wide', '')} `;
+      if (/^(text\w*|mathrm|operatorname|emph|mbox)$/.test(name)) return /^[}\s]?$/.test(t[i] || '') ? ' ' : arg(false);
+      if (/^(math\w+|bm|boldsymbol|boxed|underline)$/.test(name)) return arg(m || t[i] === '{');
+      if (/^(begin|end|tag|label|color|hspace|vspace|phantom)$/.test(name)) { arg(false); return ' '; }
+      return ` ${SAID[name] ?? name} `;
+    }
+    if (k === '^') { const p = arg(); return ` ${{ 2: 'squared', 3: 'cubed', T: 'transpose', top: 'transpose', prime: 'prime', times: 'star', 'composed with': 'degrees' }[p] || (p ? 'to the ' + p : '')} `; }
+    if (k === '_') return m || /^([a-zA-Z]|\\[a-zA-Z]+|[})])$/.test(before) && /^[{\da-zA-Z\\]/.test(t[i] || '') ? ` sub ${arg()} ` : ' ';
+    if (k === '{') return group('}', m);
+    if (k === '}' || k === '`' || k === '$' && !/^\d/.test(t[i] || '')) return '';
+    if (k === '*') return m || /^\s/.test(before) && /^\s/.test(t[i] || '') ? ' times ' : '';
+    if (!m) return k;
+    if (k === '(') { const of = /^([fghFGPp']|\\Pr)$/.test(before), s = group(')', true); return of ? ` of ${s} ` : `(${s})`; }
+    if (k === '|' || k === '||') return t.indexOf(k, i) > 0 ? ` the ${k === '|' ? 'absolute value' : 'norm'} of ${group(k, true)} ` : ' given ';
+    if (/^[a-zA-Z]+$/.test(k)) return SAID[k] && k.length > 2 ? ` ${SAID[k]} ` : k.length > 3 || /^(log|exp|max|min|lim|det|var|cov)$/i.test(k) ? k : [...k].join(' ');
+    return { '=': ' equals ', '+': ' plus ', '-': ' minus ', '<': ' is less than ', '>': ' is greater than ', '/': ' over ', "'": ' prime ', '!': ' factorial ', '~': ' ', '&': ' ', '[': ' ', ']': ' ' }[k] ?? k;
+  };
+  let out = ''; while (i < t.length) out += one(maths);
+  return out;
+}
 function parseCard(body) {
   const [front, ...back] = body.split(/^\s*-{3,}\s*$/m).map(t => t.trim()).filter(Boolean);
   return front && back.length ? { front, back: back.join('\n') } : null;
