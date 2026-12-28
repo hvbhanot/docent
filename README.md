@@ -63,7 +63,8 @@ Something not working? See [If something goes wrong](docs/guide.md#if-something-
 
 - With local models, your lessons and files stay on your computer. With a cloud or OpenRouter model, they are sent to that service.
 - The server only accepts connections from the computer it runs on, which includes a tunnel you set up there.
-- Passwords are stored hashed. Lessons and the OpenRouter key are not encrypted, so anyone who can open the `data/` folder can read them.
+- Passwords are stored hashed. Lessons are not encrypted, so anyone who can open the `data/` folder can read them.
+- The OpenRouter key is encrypted. What unlocks it is in `~/.docent-secret`, outside `data/`, so a copy or backup of `data/` does not reveal the key. Someone who can use your account on that computer still could.
 - The page loads its handwriting font and math display from the jsDelivr CDN, so it needs an internet connection.
 
 ## License

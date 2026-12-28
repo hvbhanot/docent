@@ -71,5 +71,5 @@ flowchart LR
 | --- | --- |
 | `index.html` | The whole app: chat, whiteboard, voice and settings |
 | `server.py` | Serves the page, handles accounts, reads uploads, saves lessons, and passes requests to Ollama and OpenRouter |
-| `data/` | Accounts, each person's lessons, and the OpenRouter key if there is one. Docent creates it on first run and keeps it out of git |
+| `data/` | Accounts, each person's lessons, and the OpenRouter key, encrypted, if there is one. Docent creates it on first run and keeps it out of git |
 | `test.py` | Checks. Run `python3 test.py` (needs Node.js) |

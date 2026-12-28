@@ -311,7 +311,7 @@ dialog h2{font:600 15px/1.4 var(--ui);margin:0}
     <div class="set"><label for="artist">Drawings<small>A fast model here shortens the wait for pictures</small></label><select id="artist" data-search="Search drawing models"><option value="">Same as teacher</option></select></div>
     <div class="set"><label for="think">Think before answering<small>Slower to start, better on hard problems</small></label><input type="checkbox" id="think"></div>
     <div class="set wide admins" id="orKeyRow">
-      <label for="orKey">OpenRouter<small class="off">Add your API key to use OpenRouter models as the teacher and the voice. Create one at openrouter.ai/keys. It is saved on the server only, in data/openrouter.key. Everyone you allow can use it, and only you can change it.</small><small class="on">Connected. OpenRouter models are in the Teacher and Voice model lists, and what everyone uses is billed to your OpenRouter account.</small></label>
+      <label for="orKey">OpenRouter<small class="off">Add your API key to use OpenRouter models as the teacher and the voice. Create one at openrouter.ai/keys. It is encrypted on the server and never sent back to this page. Everyone you allow can use it, and only you can change it.</small><small class="on">Connected. OpenRouter models are in the Teacher and Voice model lists, and what everyone uses is billed to your OpenRouter account.</small></label>
       <form class="pair off" id="orForm"><input type="password" id="orKey" autocomplete="off" spellcheck="false" placeholder="sk-or-..."><button class="primary">Connect</button></form>
       <div class="on"><button id="orRemove" class="line">Remove key</button></div>
       <small id="orNote" role="status"></small>

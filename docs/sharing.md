@@ -67,4 +67,4 @@ Good to know:
 
 - Everyone you allow uses your Ollama and OpenRouter accounts, and there is no limit per person.
 - Cloudflare's free plan stops uploads over 100 MB, and gives up on a reply that takes more than 125 seconds to start.
-- Accounts and lessons are only in `data/`. Back that folder up.
+- Accounts and lessons are only in `data/`. Back that folder up. If you restore it on another computer, add the OpenRouter key again there.

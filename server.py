@@ -13,6 +13,7 @@ from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
+SECRET = Path.home() / ".docent-secret"  # unlocks data/openrouter.key. Kept out of data/, so a copy of that folder does not give the key away
 PORT = 8777
 PUBLIC = ""  # the hostname people use when a tunnel leads here, such as docent.example.com
 OLLAMA = "http://127.0.0.1:11434"
@@ -124,6 +125,54 @@ def fault(e):
         return (err if isinstance(err, str) else str((err.get("metadata") or {}).get("raw") or err["message"]))[:400]  # raw: the provider's own words
     except (ValueError, KeyError, TypeError, AttributeError):
         return f"error {e.code}"
+
+
+def scrambled(data, secret, nonce):
+    """Encrypts, and decrypts what it encrypted."""
+    return bytes(a ^ b for a, b in zip(data, hashlib.shake_256(secret + b"encrypt" + nonce).digest(len(data))))
+
+
+def signature(data, secret):
+    return hmac.new(secret, b"sign" + data, "sha256").digest()
+
+
+def save_key(key):
+    """Encrypts the OpenRouter key into data/openrouter.key: "v1:" and base64 of nonce, signature, ciphertext."""
+    # ponytail: Python has no AES built in, so this is SHAKE-256 as a stream cipher, then HMAC. Use Fernet if Docent ever takes packages
+    try:
+        with os.fdopen(os.open(SECRET, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as out:
+            out.write(secrets.token_bytes(32))
+    except FileExistsError:
+        pass
+    secret, nonce = SECRET.read_bytes(), secrets.token_bytes(16)
+    if len(secret) != 32:
+        raise ValueError(f"{SECRET} is damaged. Delete it, then add the OpenRouter key again.")
+    code = scrambled(key.encode(), secret, nonce)
+    new = DATA / "openrouter.new"
+    new.unlink(missing_ok=True)
+    with os.fdopen(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
+        out.write("v1:" + base64.b64encode(nonce + signature(nonce + code, secret) + code).decode())
+    new.replace(DATA / "openrouter.key")
+
+
+def saved_key():
+    """-> the OpenRouter key, or None if there is none or this computer cannot unlock it."""
+    try:
+        text = (DATA / "openrouter.key").read_text()
+        if not text.startswith("v1:"):
+            return text.strip()  # from an older version. encrypt_old_key() takes care of it
+        raw, secret = base64.b64decode(text[3:]), SECRET.read_bytes()
+        good = hmac.compare_digest(raw[16:48], signature(raw[:16] + raw[48:], secret))
+        return scrambled(raw[48:], secret, raw[:16]).decode() if good else None
+    except (OSError, ValueError):
+        return None
+
+
+def encrypt_old_key():
+    f = DATA / "openrouter.key"
+    if f.exists() and not f.read_text().startswith("v1:"):
+        save_key(saved_key())
+        print("The saved OpenRouter key is now encrypted.")
 
 
 def openrouter(path, key, body=None):
@@ -252,13 +301,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send(502, {"error": "Docent could not reach Ollama. Is it running?"})
 
     def openrouter(self, path, body, admin):
-        """The key stays in data/openrouter.key: it is added here and never sent to the page.
+        """The key stays in data/openrouter.key, encrypted: it is added here and never sent to the page.
         Everyone signed in shares it, and only the admin can change it."""
         f = DATA / "openrouter.key"
         if not path and self.command != "GET" and not admin:
             return self.send(403, {"error": "Only the admin can change the OpenRouter key."})
         if not path and self.command == "GET":
-            return self.send(200, {"connected": f.exists()})
+            return self.send(200, {"connected": bool(saved_key())})
         if not path and self.command == "DELETE":
             f.unlink(missing_ok=True)
             return self.send(200, {})
@@ -268,16 +317,15 @@ class Handler(BaseHTTPRequestHandler):
                 if not re.fullmatch(r"[\x21-\x7e]{8,300}", key):
                     raise ValueError("That does not look like an API key.")
                 openrouter("/key", key).close()
-                f.unlink(missing_ok=True)
-                with os.fdopen(os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as out:
-                    out.write(key)
+                save_key(key)
                 return self.send(200, {})
             upstream = {"/chat": "/chat/completions", "/speech": "/audio/speech"}.get(path)
             if not upstream or self.command != "POST":
                 return self.send(404, {"error": "Not found"})
-            if not f.exists():
+            key = saved_key()
+            if not key:
                 return self.send(401, {"error": "There is no OpenRouter key. The admin can add one in Settings."})
-            with openrouter(upstream, f.read_text(), body) as r:
+            with openrouter(upstream, key, body) as r:
                 self.relay(r)
         except HTTPError as e:
             self.send(e.code, {"error": "OpenRouter did not accept that key." if e.code == 401 and not path else fault(e)})
@@ -371,6 +419,10 @@ if __name__ == "__main__":
             sys.exit()
     except ValueError as e:
         sys.exit(str(e))
+    try:
+        encrypt_old_key()
+    except (OSError, ValueError) as e:
+        print(f"The saved OpenRouter key could not be encrypted: {e}")
     port = next((int(a) for a in sys.argv[1:] if a.isdigit()), PORT)
     PUBLIC = next((re.sub(r"^https?://|/.*", "", a).lower() for a in sys.argv[1:] if not a.isdigit()), "")
     print(f"Docent: http://127.0.0.1:{port}" + (f" and https://{PUBLIC}" if PUBLIC else ""))

@@ -18,7 +18,7 @@ try: server.extract("x.exe", b""); assert False
 except ValueError: pass
 
 with tempfile.TemporaryDirectory() as d:
-    server.DATA = Path(d)
+    server.DATA = Path(d); server.SECRET = Path(d) / "secret"
     s = server.ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
     threading.Thread(target=s.serve_forever, daemon=True).start()
     def browser():  # each one keeps its own cookies
@@ -114,7 +114,18 @@ with tempfile.TemporaryDirectory() as d:
     assert call("POST", O + "/chat", b"{}")[0] == 401
     assert call("PUT", O, b'{"key":"bad-key-123"}')[0] == 401 and not (server.DATA / "openrouter.key").exists()
     assert call("PUT", O, b'{"key":"good-key-1"}')[0] == 200
-    assert (server.DATA / "openrouter.key").stat().st_mode & 0o777 == 0o600
+    f = server.DATA / "openrouter.key"; locked, secret = f.read_text(), server.SECRET.read_bytes()
+    assert f.stat().st_mode & 0o777 == server.SECRET.stat().st_mode & 0o777 == 0o600
+    assert b"good-key-1" not in f.read_bytes() + server.base64.b64decode(locked[3:]) and server.saved_key() == "good-key-1"
+    server.save_key("good-key-1"); assert f.read_text() != locked and server.saved_key() == "good-key-1"  # never the same twice
+    for i in (5, 30, len(locked) - 6):  # nonce, signature, ciphertext: any change is noticed
+        f.write_text(locked[:i] + ("A" if locked[i] != "A" else "B") + locked[i + 1:]); assert server.saved_key() is None, i
+    f.write_text(locked); server.SECRET.write_bytes(b"x" * 32)  # data/ copied to another computer
+    assert call("GET", O) == (200, b'{"connected": false}') and call("POST", O + "/chat", b"hi")[0] == 401
+    server.SECRET.unlink(); assert server.saved_key() is None and not server.SECRET.exists()
+    server.SECRET.write_bytes(secret); f.write_text("good-key-1\n"); assert server.saved_key() == "good-key-1"  # saved by an older version
+    server.encrypt_old_key(); assert f.read_text().startswith("v1:") and f.stat().st_mode & 0o777 == 0o600 and server.saved_key() == "good-key-1"
+    assert not (server.DATA / "openrouter.new").exists()
     assert call("GET", O) == (200, b'{"connected": true}')
     assert call("POST", O + "/chat", b"hi") == (200, b"/chat/completions|Bearer good-key-1|hi")
     assert call("POST", O + "/speech", b"hi")[1].startswith(b"/audio/speech|")
