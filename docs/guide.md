@@ -34,6 +34,12 @@ Questions pop up along the way, with an explanation after you answer.
 | Cmd or Ctrl + scroll, or pinch | Zoom |
 | Esc | Close a question |
 
+### Save a lesson as a video
+
+Press the record button at the top right, then allow the browser to share this tab. Press it again to stop, and the MP4 lands in your downloads. To get the whole lesson, press it on the home page before you start. Leaving the lesson also stops and saves the video.
+
+Recording needs a computer and a browser that can write MP4, such as current Chrome or Edge. The button is hidden when the browser cannot do it. "Your device's own voice" cannot be recorded, so choose another voice first.
+
 ## Settings
 
 - **Models:** the teacher, a separate model for drawings (a fast one shortens the wait), and thinking before answering.

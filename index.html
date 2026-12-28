@@ -61,7 +61,8 @@ main{flex:1;min-height:0}
 #top>button:not(.icon){font-size:16px;padding:6px 10px;min-width:0}#top>button span{overflow:hidden;text-overflow:ellipsis}#top>button:not(.icon) .i{width:14px;color:var(--dim)}
 #top select{field-sizing:content;background:none;border:0;border-radius:8px;padding:8px;cursor:pointer;color:var(--dim)}#top select:hover{background:var(--raise);color:var(--ink)}
 #score{margin-right:6px;white-space:nowrap}
-.athome #top>:not(#menu,#homeModel),body:not(.athome) #homeModel{display:none!important}
+.athome #record{margin-left:auto}#top #record.on{color:var(--bad)}
+.athome #top>:not(#menu,#homeModel,#record),body:not(.athome) #homeModel{display:none!important}
 #home{overflow-y:auto;display:grid;align-content:center;justify-items:center;padding:0 20px 14vh}
 #home>*{width:min(768px,100%)}
 /* Docent's mark: a person beside a work. The curve is the voice, and moves only while Docent speaks or prepares. */
@@ -241,6 +242,8 @@ dialog h2{font:600 15px/1.4 var(--ui);margin:0}
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.500" fill="currentColor"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
   <symbol id="i-clip" viewBox="0 0 24 24"><path d="M20 11l-8.500 8.500a5 5 0 0 1-7-7L13 4a3.400 3.400 0 0 1 5 5l-8.500 8.500a1.700 1.700 0 0 1-2.500-2.500L14.500 7.500"/></symbol>
@@ -262,6 +265,7 @@ dialog h2{font:600 15px/1.4 var(--ui);margin:0}
     <button data-set="models" id="homeModel" title="Change model"><span></span><svg class="i"><use href="#i-down"/></svg></button>
     <button id="titleButton" popovertarget="outline" title="Lesson outline"><span id="title"></span><svg class="i"><use href="#i-down"/></svg></button>
     <span class="grow"></span><span id="score" class="hint"></span><div id="zoom"><button id="recenter" hidden>Follow teacher</button><button id="zoomOut" class="icon" aria-label="Zoom out"><svg class="i"><use href="#i-minus"/></svg></button><button id="zoomIn" class="icon" aria-label="Zoom in"><svg class="i"><use href="#i-plus"/></svg></button></div><select id="modeNow" aria-label="Learning mode"></select>
+    <button id="record" class="icon" hidden><svg class="i"><use href="#i-record"/></svg></button>
     <button id="chatToggle" class="icon" aria-label="Transcript" title="Show or hide the transcript"><svg class="i"><use href="#i-chat"/></svg></button>
   </header>
   <nav id="outline" class="list" popover aria-label="Outline" data-empty="Sections appear here as we reach them."></nav>
@@ -1586,6 +1590,7 @@ async function openLesson(id) {
 async function home() {
   if (run) { interrupt(); save(); }
   if (replay) replay.stop = true; hush();
+  if (lesson) stopRecording(); // the video belongs to the lesson being left
   lesson = null; show(false); history.replaceState(null, '', '#');
   await listLessons();
 }
@@ -1659,6 +1664,50 @@ $('modeNow').onchange = () => { lesson.mode = $('modeNow').value; ask(`Switch to
 $('pause').onclick = () => setPaused(!paused);
 $('skip').onclick = () => { if (run) { run.hurry = true; setPaused(false); hush(); } };
 $('newLesson').onclick = () => { toggleMenu(false); home(); $('prompt').focus(); };
+/* ---------- recording ---------- */
+// The browser films this tab and writes the MP4 itself. The voice comes straight from the player, because not every browser shares a tab's sound.
+const MP4 = ['video/mp4;codecs=avc1.640033,mp4a.40.2', 'video/mp4;codecs=avc1.640033,opus', 'video/mp4'].find(t => window.MediaRecorder?.isTypeSupported(t));
+let recorder = null, mixer = null;
+function stopRecording() { if (recorder?.state === 'recording') recorder.stop(); }
+function showRecording(on) {
+  const b = $('record'); b.classList.toggle('on', on); b.querySelector('use').setAttribute('href', on ? '#i-stop' : '#i-record');
+  b.title = on ? 'Stop and save the video' : 'Record the lesson as a video'; b.setAttribute('aria-label', b.title);
+}
+async function record() {
+  const say = t => { (lesson ? $('notice') : $('homeHint')).textContent = t; if (lesson) $('notice').className = 'info'; };
+  mixer ??= new AudioContext(); $('record').disabled = true; let film;
+  try {
+    film = await navigator.mediaDevices.getDisplayMedia({ preferCurrentTab: true, audio: false, video: { width: { max: 1920 }, height: { max: 1080 }, frameRate: 30 } });
+    if (!mixer.voice) { mixer.voice = mixer.createMediaStreamDestination(); const from = mixer.createMediaElementSource(player); from.connect(mixer.destination); from.connect(mixer.voice); }
+    mixer.resume();
+    // Browsers change the size of what they film as they go, and that breaks an MP4. Drawn on a canvas, it stays the same from start to end
+    const screen = Object.assign(el('video'), { srcObject: film, muted: true }), page = el('canvas'), pen = page.getContext('2d', { alpha: false });
+    const k = Math.min(1920 / innerWidth, 1080 / innerHeight); page.width = Math.round(innerWidth * k / 2) * 2; page.height = Math.round(innerHeight * k / 2) * 2;
+    const draw = () => {
+      const { videoWidth: w, videoHeight: h } = screen, z = Math.min(page.width / w, page.height / h);
+      pen.fillRect(0, 0, page.width, page.height); pen.drawImage(screen, (page.width - w * z) / 2, (page.height - h * z) / 2, w * z, h * z);
+      if (film.active) screen.requestVideoFrameCallback(draw);
+    };
+    await Promise.race([screen.play(), sleep(3000)]); draw();
+    // ponytail: the video is held by the browser until it is saved, about 30 MB a minute at most. Stream it to a file if people record for hours
+    const parts = [], r = new MediaRecorder(new MediaStream([...page.captureStream(30).getTracks(), ...mixer.voice.stream.getTracks()]), { mimeType: MP4, videoBitsPerSecond: 4e6 });
+    r.ondataavailable = e => parts.push(e.data);
+    r.onstop = () => { // also runs when the browser breaks off, so what was filmed is never lost
+      film.getTracks().forEach(t => t.stop()); recorder = null; showRecording(false);
+      const url = URL.createObjectURL(new Blob(parts, { type: 'video/mp4' }));
+      Object.assign(el('a'), { href: url, download: ($('title').textContent || 'Docent lesson').replace(/[\\/:*?"<>|]+/g, '-') + '.mp4' }).click();
+      setTimeout(() => URL.revokeObjectURL(url), 60000); say('Video saved to your downloads.');
+    };
+    film.getVideoTracks()[0].onended = stopRecording; // "Stop sharing" in the browser's own bar
+    r.start(5000); recorder = r; showRecording(true);
+    say($('speaker').value === 'mac' ? 'Recording without sound, because your device\'s own voice cannot be recorded. Choose another voice in Settings.' : 'Recording. Press the button again to save the video.');
+  } catch (e) { film?.getTracks().forEach(t => t.stop()); if (e.name !== 'NotAllowedError') say('Could not record: ' + e.message); } // NotAllowedError: they changed their mind
+  $('record').disabled = false;
+}
+$('record').onclick = () => recorder ? stopRecording() : record();
+$('record').hidden = !MP4 || !navigator.mediaDevices?.getDisplayMedia; // phones cannot film the page
+addEventListener('beforeunload', e => { if (recorder) e.preventDefault(); }); // closing the page would lose the video
+showRecording(false);
 /* ---------- settings ---------- */
 const SAVED = ['model', 'artist', 'think', 'speaker', 'speed', 'level', 'detail', 'about', 'theme', 'size', 'surface', 'captions'];
 const speechVoices = {}; // Ollama speech model -> voice names
