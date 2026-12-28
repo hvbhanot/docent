@@ -363,7 +363,7 @@ Reply ONLY with board commands. Each command starts on a new line with @ and run
 @math One LaTeX expression on its own, without dollar signs
 @plot f(x) ; g(x) | xmin xmax      (real graphs of functions of x, e.g. @plot sin(x) ; x^2/2 | -3 3)
 @draw A precise description, in words, of one drawing      (an illustrator draws it from your description alone. Name every object, its position, proportions and direction, the exact labels, and what to highlight in colour. Describe a real picture, not a list of boxes.)
-@add What to add to the latest drawing      (an arrow, a label, a shaded part, the next stage. The illustrator sees the existing drawing. Build a picture up this way as you explain, instead of drawing the same thing again.)
+@add What to add to the latest drawing      (an arrow, a label, a shaded part, the next stage. The illustrator sees the existing drawing. Build a picture up this way as you explain, instead of drawing the same thing again. Add little at a time: what is there already stays.)
 @mark Words already on the board      (circles them, to point back at a term, a label in a drawing or part of a note. Copy the words exactly.)
 @quiz Question text
 A) option
@@ -380,7 +380,7 @@ How to teach:
 - Before each thing you write, put an @say that introduces it; after an important result, add an @say on what it means in plain words. Say much more than you write, and never read the board aloud word for word. Make the first @say of a turn a single short sentence, so the voice starts quickly.
 - One idea at a time. Write a derivation as several @math lines, one step each, with an @say for each step.
 - The student watches a real whiteboard. Each @title starts a clean board with a left and a right half, and the student should see both used. A board holds about 7 written items and one picture, or about 12 written items without a picture. Stay on the same board until it is nearly full or the subject really changes, never leave one after only a few lines, and start a new one for a second picture. Keep each @text under 18 words and to one idea. In @text use only symbols and short expressions: any equation, and above all a chain of steps, goes in @math.
-- Put a picture on most boards and teach from it. Write one or two lines on a board before its first @draw, because a drawing takes a few seconds to prepare. Prefer @draw for objects, set-ups, processes and structure. Any curve or graph of a function must use @plot, which is exact: put a curve and its tangent in one @plot, e.g. @plot x^2 ; 6x-9 | 0 5.
+- Put a picture on most boards and teach from it. Write one or two lines on a board before its first @draw, because a drawing takes a few seconds to prepare. Prefer @draw for objects, set-ups, processes and structure. One drawing has room for about six objects and ten short labels, and that includes whatever you @add later: leave the rest out, or give it a board of its own. Any curve or graph of a function must use @plot, which is exact: put a curve and its tangent in one @plot, e.g. @plot x^2 ; 6x-9 | 0 5.
 - Speak about what you are writing at that moment. When you refer back to something, use @mark just after the @say that mentions it.
 - When asked to continue, pick up exactly where you stopped. When interrupted with a question, answer that first, in a new way if they did not follow.
 - A @quiz pops up on the screen and the lesson waits for the answer, so do not read it or its answer aloud. What follows must make sense whether the student was right or wrong. Exactly one option in a quiz is starred, and the correct letter varies. Put maths in $...$ in quizzes too. Answers reach you only as [Quiz results: ...]; without that the student has not answered, so never praise or assume an answer. When quiz results show a miss, clear up that specific confusion.
@@ -431,6 +431,9 @@ function parse(src, done) {
   });
   return out;
 }
+const lastSvg = t => t?.match(/<svg\b(?:(?!<svg\b)[\s\S])*?<\/svg>/gi)?.at(-1) ?? null; // a model may send a draft, talk about it, then send the real one
+const isGraph = desc => /\b(curves?|bell|distributions?|parabolas?|bowl|graph of|decay|waves?)\b/i.test(desc); // not "curved" or "wavy"
+const needsAngles = desc => /°|\b(angles?|perpendicular|tangents?|forces?|vectors?|ramps?|inclined?|slopes?|triangles?|refract\w*|reflect\w*|projectiles?|torques?|pulleys?)\b/i.test(desc);
 function parsePlan(body) {
   return body.split('\n').map(l => l.replace(/^\s*(?:[-*•]|\d+[.):])?\s*/, '').replace(/\*\*/g, '').trim()).filter(Boolean).slice(0, 14).map(l => { const m = l.match(/^(.{2,80}?)(?::| [-–—]) +(.+)$/); return m ? { name: m[1], about: m[2] } : { name: l, about: '' }; });
 }
@@ -575,7 +578,7 @@ function rich(node, src) {
   return node;
 }
 const SVG_TAGS = new Set('svg g path line rect circle ellipse polyline polygon text tspan defs marker'.split(' '));
-const SVG_ATTRS = new Set('viewBox d x y x1 y1 x2 y2 cx cy r rx ry dx dy width height points transform fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin opacity fill-opacity stroke-opacity font-size font-weight font-style text-anchor dominant-baseline id markerWidth markerHeight refX refY orient markerUnits marker-end marker-start data-in'.split(' '));
+const SVG_ATTRS = new Set('viewBox d x y x1 y1 x2 y2 cx cy r rx ry dx dy width height points transform fill stroke stroke-width stroke-dasharray stroke-linecap stroke-linejoin opacity fill-opacity stroke-opacity font-size font-weight font-style text-anchor dominant-baseline id markerWidth markerHeight refX refY orient markerUnits marker-end marker-start data-in data-set'.split(' '));
 /* ---------- diagram helpers ---------- */
 let newestSvg = null;
 // Mistakes that can be measured, handed to the model when it reviews its drawing
@@ -587,7 +590,7 @@ function faults(src, desc) {
     let t = Math.abs(Math.atan2(a[1] - o[1], a[0] - o[0]) - Math.atan2(b[1] - o[1], b[0] - o[0])) * 180 / Math.PI; if (t > 180) t = 360 - t;
     if (Math.abs(t - want[1]) > 3) out.push(`The angle labelled ${want[0]} at ${o} really measures ${t.toFixed(0)}°. Mark the right corner, or fix the coordinates.`);
   }
-  if (/curve|bell|distribution|parabola|bowl|graph of|decay|wave/i.test(desc) && !svg.querySelector('curve') && /[CQ]/i.test([...svg.querySelectorAll('path')].map(n => n.getAttribute('d')).join())) out.push('The graph is a hand-placed path, so its shape is wrong. Redraw it with <axes> and <curve y="formula">, and place points on it with at="id:x".');
+  if (isGraph(desc) && !svg.querySelector('curve') && /[CQ]/i.test([...svg.querySelectorAll('path')].map(n => n.getAttribute('d')).join())) out.push('The graph is a hand-placed path, so its shape is wrong. Redraw it with <axes> and <curve y="formula">, and place points on it with at="id:x".');
   return out;
 }
 // The model says what connects to what; exact label positions, arrow ends and heads are worked out here.
@@ -595,9 +598,10 @@ const NS = 'http://www.w3.org/2000/svg', INK_SIZE = 28;
 const shape = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const k in attrs) if (attrs[k] != null) n.setAttribute(k, attrs[k]); if (text != null) n.textContent = text; return n; };
 const ruler = document.createElement('canvas').getContext('2d');
 const inkWidth = t => { ruler.font = `600 ${INK_SIZE}px Marker`; return ruler.measureText(t).width; };
+let labels = 0;
 function label(x, y, text, color, fixed) {
-  const lines = text.split('|').map(t => t.trim());
-  return lines.map((t, i) => shape('text', { x, y: y + 9 + (i - (lines.length - 1) / 2) * 30, 'text-anchor': 'middle', 'font-size': INK_SIZE, fill: color, 'data-in': fixed ? 1 : null }, t));
+  const lines = text.split(/\||\n/).map(t => t.trim()).filter(Boolean), set = lines.length > 1 ? ++labels : null; // the lines of one label move together
+  return lines.map((t, i) => shape('text', { x, y: y + 9 + (i - (lines.length - 1) / 2) * 30, 'text-anchor': 'middle', 'font-size': INK_SIZE, fill: color, 'data-in': fixed ? 1 : null, 'data-set': set }, t));
 }
 function edge(n, dx, dy) { // from a node's centre to its outline, in direction (dx, dy)
   const a = n.w / 2, b = n.h / 2, x = Math.abs(dx), y = Math.abs(dy);
@@ -646,6 +650,7 @@ function expand(svg, known = {}, said = new Set()) {
     const { x, y, w, h } = o;
     n.replaceWith(kind === 'box' ? shape('rect', { x: x - w / 2, y: y - h / 2, width: w, height: h, rx: 9, ...look }) : kind === 'diamond' ? shape('polygon', { points: `${x},${y - h / 2} ${x + w / 2},${y} ${x},${y + h / 2} ${x - w / 2},${y}`, ...look }) : shape('ellipse', { cx: x, cy: y, rx: w / 2, ry: h / 2, ...look }), ...(text ? label(x, y, text, color(n), true) : []));
   }
+  const froms = [...svg.querySelectorAll('arrow')].map(n => n.getAttribute('from'));
   for (const n of svg.querySelectorAll('arrow')) {
     const a = point(n.getAttribute('from')), inside = (o, q) => o.w && Math.abs(q.x - o.x) <= o.w / 2 + 6 && Math.abs(q.y - o.y) <= o.h / 2 + 6; let b = point(n.getAttribute('to'));
     if (a && b && !b.w) b = Object.values(nodes).find(o => inside(o, b) && !inside(o, a)) || b; // a box may have grown past the given end point
@@ -657,7 +662,7 @@ function expand(svg, known = {}, said = new Set()) {
     const out = [shape('path', { d: `M${x0} ${y0}Q${cx} ${cy} ${x1} ${y1}`, ...look, 'stroke-dasharray': yes(n, 'dashed') ? '9 8' : null })];
     if (heads !== 'none') out.push(head(x1, y1)); if (heads === 'both') out.push(head(x0, y0));
     const text = n.getAttribute('label');
-    if (text) { const free = !b.w && !a.w || (!b.w && bend === 0), side = ny > 0 ? -1 : 1, w = inkWidth(text) / 2; // forces are labelled at the tip, connections at the middle
+    if (text) { const free = !b.w && (!a.w || bend === 0) && (text.length < 4 || froms.filter(q => q === n.getAttribute('from')).length > 1), side = ny > 0 ? -1 : 1, w = inkWidth(text) / 2; // forces are labelled at the tip, connections at the middle
       const [lx, ly] = free ? [x1 + (x1 - x0) / L * (w + 10), y1 + (y1 - y0) / L * 24] : [(x0 + 2 * cx + x1) / 4 + nx * side * (12 + w * Math.abs(nx)), (y0 + 2 * cy + y1) / 4 + ny * side * 22];
       out.push(...label(lx, ly, text, c)); }
     n.replaceWith(...out);
@@ -673,44 +678,98 @@ function expand(svg, known = {}, said = new Set()) {
   for (const n of svg.querySelectorAll('note')) n.replaceWith(...label(num(n, 'x'), num(n, 'y') - 0, n.getAttribute('label') || n.textContent, color(n)));
   return nodes;
 }
-// Moves labels off lines and off each other, by the smallest step that clears them
+// Keeps each label where the drawing put it, or as near as it fits without touching a line or another label, or crossing into the next part.
+// A crowded drawing gets smaller lettering. What still does not fit is left in svg.trouble, for the illustrator to fix.
 function declutter(svg, root = svg) {
   const unit = svg.getScreenCTM()?.a; if (!unit) return;
-  const dots = [];
+  const dots = [], shut = [];
   for (const n of svg.querySelectorAll('path,line,rect,circle,ellipse,polyline,polygon')) {
-    if (getComputedStyle(n).stroke === 'none') continue;
-    try { const len = n.getTotalLength(), m = n.getScreenCTM(), count = Math.min(160, Math.ceil(len / 7)); for (let i = 0; i <= count; i++) { const p = n.getPointAtLength(len * i / count).matrixTransform(m); dots.push([p.x, p.y]); } } catch {}
+    const look = getComputedStyle(n), b = n.getBBox(); // a large solid shape would hide the board and its own label
+    if (look.fill !== 'none' && +look.fillOpacity > .2 && b.width * b.height > 900 && n.closest('[fill]')?.getAttribute('fill') !== 'var(--board)') n.setAttribute('fill-opacity', look.stroke === 'none' ? .3 : .14);
+    if (/^(rect|ellipse|circle)$/.test(n.localName) || /z\s*$/i.test(n.getAttribute('d') || '')) shut.push(n.getBoundingClientRect());
+    if (look.stroke === 'none') continue;
+    try { const len = n.getTotalLength(), m = n.getScreenCTM(), count = Math.min(400, Math.ceil(len / 6)); for (let i = 0; i <= count; i++) { const p = n.getPointAtLength(len * i / count).matrixTransform(m); dots.push([p.x, p.y, root.contains(n)]); } } catch {}
   }
-  const texts = [...svg.querySelectorAll('text')], boxes = new Map(texts.map(t => { const b = t.getBoundingClientRect(), v = b.height * .12; return [t, [b.left - 2 * unit, b.top + v, b.right + 2 * unit, b.bottom - v]]; }));
-  const spots = [[0, 0]]; for (const d of [12, 22, 34, 42, 48, 54, 64]) for (let i = 0; i < 12; i++) spots.push([d * Math.cos(i * Math.PI / 6), d * Math.sin(i * Math.PI / 6)]);
-  const free = [...root.querySelectorAll('text')].filter(t => !t.hasAttribute('data-in') && !t.hasAttribute('transform')), rows = new Map();
-  for (const t of free) { const k = Math.round(t.getAttribute('y') / 6) + (t.textContent.length > 4 ? 'long' : ''); rows.set(k, [...(rows.get(k) || []), t]); }
-  const hits = (t, dx, dy, group) => { // what this label would cover
-    const [l, u, r, b] = boxes.get(t), L = l + dx * unit, U = u + dy * unit, R = r + dx * unit, B = b + dy * unit; let n = 0;
-    for (const [x, y] of dots) if (x > L && x < R && y > U && y < B) n += 4;
-    for (const [o, q] of boxes) if (o !== t && !group.includes(o) && L < q[2] && R > q[0] && U < q[3] && B > q[1]) n += 12;
-    return n;
+  const texts = [...svg.querySelectorAll('text')], own = new Set(root.querySelectorAll('text')), set = t => t.dataset.set;
+  const spot = t => { const b = t.getBoundingClientRect(); return { x: (b.left + b.right) / 2, y: (b.top + b.bottom) / 2, w: b.width / 2 + 2 * unit, h: b.height * .38 }; };
+  const start = new Map(texts.map(t => [t, spot(t)]));
+  for (const q of shut) { // a label in a box of its own height goes to the middle of it
+    const inside = texts.filter(t => { const b = start.get(t); return b.x > q.left && b.x < q.right && b.y > q.top && b.y < q.bottom; }), b = inside.length && start.get(inside[0]);
+    if (b && q.height < b.h * 8 && inside.every(t => own.has(t) && !set(t) && !t.dataset.in && Math.abs(start.get(t).y - b.y) < b.h / 2)) for (const t of inside) start.get(t).y = (q.top + q.bottom) / 2;
+  }
+  const middle = t => { const all = texts.filter(o => set(o) === set(t)); return all.reduce((n, o) => n + start.get(o).y, 0) / all.length; };
+  const groups = new Map(); // labels in a row line up, so they try to move as one
+  for (const t of own) if (!t.dataset.in && !t.hasAttribute('transform')) { const k = set(t) ? 'set' + set(t) : Math.round(start.get(t).y / unit / 6) + (t.textContent.length > 4 ? 'long' : ''); groups.set(k, [...(groups.get(k) || []), t]); }
+  const spots = [[0, 0]]; for (const d of [6, 12, 18, 24, 34, 44, 54, 64]) for (let i = 0; i < 12; i++) spots.push([d * Math.cos(i * Math.PI / 6), d * Math.sin(i * Math.PI / 6)]);
+  const attempt = k => {
+    const at = new Map(texts.map(t => { const b = start.get(t); if (!own.has(t)) return [t, b]; const m = set(t) ? middle(t) : b.y; return [t, { x: b.x, y: m + (b.y - m) * k, w: b.w * k, h: b.h * k }]; }));
+    const hits = (t, dx, dy, group) => { // what this label would cover
+      const b = at.get(t), x = b.x + dx * unit, y = b.y + dy * unit; let n = 0;
+      for (const [p, q] of dots) if (Math.abs(p - x) < b.w && Math.abs(q - y) < b.h) n += 4;
+      for (const [o, c] of at) if (o !== t && !group.includes(o) && Math.abs(c.x - x) < b.w + c.w && Math.abs(c.y - y) < b.h + c.h) n += 30;
+      return n;
+    };
+    const crosses = (t, dx, dy) => { // a line lies between the old place and the new one, so the label would seem to belong to something else
+      const b = at.get(t), d = Math.hypot(dx, dy); if (!d) return false;
+      return dots.some(([p, q]) => { const x = (p - b.x) / unit, y = (q - b.y) / unit, along = (x * dx + y * dy) / d; return along > 7 && along < d && Math.abs(x * dy - y * dx) / d < 5; });
+    };
+    const best = (group, side = 1) => { let top = null; for (const [dx, dy] of spots) {
+      const hit = group.reduce((n, t) => n + hits(t, dx, dy, group), 0); let cost = hit + Math.hypot(dx * side, dy) * .12 * group.length; if (top && cost >= top.cost) continue;
+      cost += 16 * group.filter(t => crosses(t, dx, dy)).length; if (!top || cost < top.cost - 1e-6) top = { cost, hit, dx, dy }; if (cost < .01) break; } return top; };
+    let cost = 0; const move = (t, m) => { const b = at.get(t); at.set(t, { ...b, x: b.x + m.dx * unit, y: b.y + m.dy * unit }); };
+    for (const [key, group] of groups) {
+      const all = (group.length > 2 || key.startsWith('set')) && best(group), each = all && !key.startsWith('set') && group.reduce((n, t) => n + best([t]).hit, 0);
+      if (all && (each === false || all.hit <= each + 2 * group.length)) { group.forEach(t => move(t, all)); cost += all.cost; } else for (const t of group) { const m = best([t], group.length > 2 ? 4 : 1); move(t, m); cost += m.cost; }
+    }
+    return { k, at, hits, cost: cost + (1 - k) * 60 };
   };
-  const best = (group, side = 1) => { let top = null; for (const [dx, dy] of spots) { const hit = group.reduce((n, t) => n + hits(t, dx, dy, group), 0), cost = hit + Math.hypot(dx * side, dy) * .06; if (!top || cost < top.cost - 1e-6) top = { cost, hit, dx, dy }; if (cost < .01) break; } return top; };
-  const move = (t, { dx, dy }) => { const [l, u, r, b] = boxes.get(t); t.setAttribute('x', (parseFloat(t.getAttribute('x')) || 0) + dx); t.setAttribute('y', (parseFloat(t.getAttribute('y')) || 0) + dy); boxes.set(t, [l + dx * unit, u + dy * unit, r + dx * unit, b + dy * unit]); };
-  for (const row of rows.values()) { // labels in a row stay in a row when there is a clear enough place for all of them
-    const all = row.length > 2 && best(row), each = all && row.reduce((n, t) => n + best([t]).hit, 0);
-    if (all && all.hit <= each + 2 * row.length) row.forEach(t => move(t, all)); else row.forEach(t => move(t, best([t], row.length > 2 ? 4 : 1))); // otherwise each keeps to its own point, above or below it
+  let top = null;
+  for (const k of [1, .88, .77, .68]) { if (k > (svg.ink || 1)) continue; const a = attempt(k); if (!top || a.cost < top.cost) top = a; if (a.cost < 4 + (1 - k) * 60) break; }
+  svg.ink = top.k; svg.trouble = [];
+  for (const t of texts) if (!own.has(t)) {
+    const b = start.get(t), run = dots.filter(([p, q, fresh]) => fresh && Math.abs(p - b.x) < b.w - 3 * unit && Math.abs(q - b.y) < b.h).length;
+    if (run > 1) svg.trouble.push(`A new line runs through "${t.textContent}", which is on the board already. End it at the edge of that thing, or lead it around.`);
+  }
+  for (const t of own) {
+    if (top.k < 1) t.setAttribute('font-size', (parseFloat(t.getAttribute('font-size') || INK_SIZE) * top.k).toFixed(1));
+    if (t.hasAttribute('transform')) continue;
+    const now = spot(t), to = top.at.get(t); t.setAttribute('x', (parseFloat(t.getAttribute('x')) || 0) + (to.x - now.x) / unit); t.setAttribute('y', (parseFloat(t.getAttribute('y')) || 0) + (to.y - now.y) / unit);
+    const over = texts.filter(o => o !== t && !(set(t) && set(o) === set(t)) && Math.abs(top.at.get(o).x - to.x) < to.w + top.at.get(o).w - 3 * unit && Math.abs(top.at.get(o).y - to.y) < to.h + top.at.get(o).h - 2 * unit);
+    const need = `"${t.textContent}" needs ${Math.ceil(inkWidth(t.textContent)) + 8} by 32 units of clear space`;
+    if (over.length) svg.trouble.push(`${need}, but lands on "${over[0].textContent}".`); else if (dots.filter(([p, q]) => Math.abs(p - to.x) < to.w - 3 * unit && Math.abs(q - to.y) < to.h).length > 2) svg.trouble.push(`${need}, but lines run through it.`);
   }
 }
+// Lays a drawing out where nobody sees it -> { trouble: what is wrong with it, count: its labels, places: where they ended up }
+function rehearse(src, base) {
+  const host = el('div', 'draw'); host.style.cssText = 'position:fixed;left:0;top:0;width:560px;visibility:hidden'; document.body.append(host);
+  try {
+    const svg = cleanSvg(base || src); if (!svg) return { trouble: [], places: '' };
+    host.append(svg); const [, , W, H] = svg.getAttribute('viewBox').split(/[\s,]+/).map(Number); declutter(svg); const more = base && src ? extend(svg, src) : svg, trouble = svg.trouble, b = more?.getBBox();
+    if (b && (b.x < -40 || b.y < -40 || b.x + b.width > W + 40 || b.y + b.height > H + 40)) trouble.push(`The drawing spans ${b.x.toFixed(0)},${b.y.toFixed(0)} to ${(b.x + b.width).toFixed(0)},${(b.y + b.height).toFixed(0)}, which is outside the viewBox. Bring everything inside it.`);
+    const back = svg.getScreenCTM().inverse(), at = (x, y) => { const p = new DOMPoint(x, y).matrixTransform(back); return `${p.x.toFixed(0)},${p.y.toFixed(0)}`; };
+    return { trouble, count: more?.querySelectorAll('text').length || 0, places: [...svg.querySelectorAll('text')].map(t => { const b = t.getBoundingClientRect(); return `"${t.textContent}" ${at(b.left, b.top)} to ${at(b.right, b.bottom)}`; }).join('; ') };
+  } catch (e) { console.warn('rehearse', e.message); return { trouble: [], count: 0, places: '' }; } finally { host.remove(); }
+}
 
-// Fixed colours become marker colours, so drawings work on both boards
-const INK = { '#8f9bf0': 'var(--m-blue)', '#2563eb': 'var(--m-blue)', blue: 'var(--m-blue)', '#dc2626': 'var(--m-red)', red: 'var(--m-red)', '#16a34a': 'var(--m-green)', green: 'var(--m-green)', '#ea580c': 'var(--m-orange)', orange: 'var(--m-orange)', black: 'currentColor', '#000': 'currentColor', '#000000': 'currentColor', white: 'var(--board)', '#fff': 'var(--board)', '#ffffff': 'var(--board)' };
+// Any colour becomes the nearest marker, so drawings work on both boards: greys are the pen, near-white is the board
+function marker(c) {
+  if (!c || /^(none|currentcolor|inherit|transparent)$|^(var|url)\(/i.test(c)) return null;
+  ruler.fillStyle = '#010203'; ruler.fillStyle = c; const v = ruler.fillStyle.match(/^#(..)(..)(..)$/)?.slice(1).map(h => parseInt(h, 16) / 255); if (!v || ruler.fillStyle === '#010203') return null;
+  const [r, g, b] = v, hi = Math.max(...v), lo = Math.min(...v), d = hi - lo, light = (hi + lo) / 2;
+  if (d < (light > .85 ? .08 : .2)) return light > .93 ? 'var(--board)' : 'currentColor';
+  const hue = ((hi === r ? (g - b) / d : hi === g ? 2 + (b - r) / d : 4 + (r - g) / d) * 60 + 360) % 360;
+  return `var(--m-${hue < 16 || hue >= 320 ? 'red' : hue < 70 ? 'orange' : hue < 185 ? 'green' : 'blue'})`;
+}
 function cleanSvg(src, known, said) {
-  const m = src.match(/<svg[\s\S]*<\/svg>/i);
+  const m = lastSvg(src);
   if (!m) return null;
-  const svg = new DOMParser().parseFromString(m[0], 'text/html').querySelector('svg');
+  const svg = new DOMParser().parseFromString(m, 'text/html').querySelector('svg');
   const nodes = expand(svg, known || {}, said);
   for (const n of [svg, ...svg.querySelectorAll('*')]) {
     if (!SVG_TAGS.has(n.localName)) { n.remove(); continue; }
     for (const a of [...n.attributes])
       if (!SVG_ATTRS.has(a.name) || (/url\s*\(/i.test(a.value) && !/^url\(#[\w-]+\)$/.test(a.value))) n.removeAttribute(a.name);
-    for (const k of ['stroke', 'fill']) { const c = INK[n.getAttribute(k)?.toLowerCase()]; if (c) n.setAttribute(k, c); }
+    for (const k of ['stroke', 'fill']) { const c = marker(n.getAttribute(k)); if (c) n.setAttribute(k, c); }
     if (n === svg) continue;
     if (n.localName !== 'g' && !n.closest('defs') && !n.hasAttribute('stroke-dasharray')) n.setAttribute('pathLength', 1);
   }
@@ -1162,11 +1221,14 @@ async function write(node, share, r) {
   if (clean) { node.replaceChildren(...clean); fit(node); }
 }
 // @add: new strokes on the latest drawing
-function addTo(src) {
-  const svg = newestSvg?.isConnected ? newestSvg : null, extra = src && svg && cleanSvg(src, svg.nodes, new Set([...svg.querySelectorAll('text')].map(t => squash(t.textContent))));
-  if (!svg || !extra) return null;
+function extend(svg, src) { // adds to a drawing that is laid out already
+  const extra = cleanSvg(src, svg.nodes, new Set([...svg.querySelectorAll('text')].map(t => squash(t.textContent)))); if (!extra) return null;
   const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.append(...sketch(extra).childNodes);
-  svg.append(g); Object.assign(svg.nodes ??= {}, extra.nodes); declutter(svg, g); frame(svg, true); return g;
+  svg.append(g); Object.assign(svg.nodes ??= {}, extra.nodes); declutter(svg, g); return g;
+}
+function addTo(src) {
+  const svg = newestSvg?.isConnected ? newestSvg : null, g = src && svg && extend(svg, src);
+  if (g) frame(svg, true); return g || null;
 }
 // @mark: circle or underline something already on the board
 const GREEK = Object.fromEntries('alpha α beta β gamma γ delta δ epsilon ε theta θ lambda λ mu μ pi π rho ρ sigma σ tau τ phi φ omega ω cap ∩ cup ∪ mid | le ≤ ge ≥'.split(' ').reduce((a, w, i) => (i % 2 ? a.at(-1).push(w) : a.push([w]), a), []));
@@ -1201,28 +1263,31 @@ const DRAW = `You are a technical illustrator drawing on a whiteboard for a tuto
 
 If the picture contains a graph or a distribution, you must use <axes> and <curve> for it.
 
-First plan in a few short lines: the objects, their coordinates, where each label goes. Compute points that must lie on a line, circle or curve; never estimate them. Then output one <svg viewBox="0 0 640 460"> and nothing after it.
+First plan in at most ten short lines: the objects, their coordinates, where each label goes. Keep the first layout that works, without second thoughts in writing. Compute points that must lie on a line, circle or curve; never estimate them. Then output one <svg viewBox="0 0 640 460"> and nothing after it.
 
 Inside the svg, prefer these helpers. The board places their labels, trims the arrows and draws the heads for you:
 - <node id="h" shape="circle" x="320" y="230" r="34" label="h₁" color="#2563eb" fill="yes"/>  shape: circle, box, ellipse or diamond. x, y is the CENTRE. Boxes take w and h, and grow to fit the label. Use | for a line break. label may be left out.
 - <arrow from="a" to="h" label="w₁" color="#dc2626"/>  from and to are node ids or points such as "120,300". Optional: dashed="yes", bend="40" (curves it), heads="none" or "both". Use it for every arrow, force, connection and axis. Never draw arrow heads yourself.
 - <angle at="100,360" from="300,360" to="273,260" label="θ" r="50"/>  marks the angle at a corner. Without a label a right angle gets a small square.
-- <note x="320" y="60" label="hidden layer" color="#16a34a"/>  free text, centred on x, y.
+- <note x="320" y="60" label="hidden layer" color="#16a34a"/>  free text, centred on x, y. Also takes | for a line break, such as "laptop|192.168.1.10".
 - <curve id="L" y="x^2" from="-3" to="3" box="80,60,580,390" color="#2563eb" label="loss"/>  the graph of a formula in x, with y pointing UP as in maths, scaled to fit the box (left,top,right,bottom). Functions: sin cos exp ln sqrt abs. Always use it for bell curves (exp(-x^2/2)), bowls, waves, decay and every other smooth graph; never place curve points yourself. Curves with the same box share one scale.
 - <axes box="80,60,580,390" xlabel="w" ylabel="loss"/>  axes for that box.
 - "L:-2" is the point on curve L at x = -2. Use it in from and to, and as at="L:-2" on a node or note (dy="-24" shifts it up).
 Use plain SVG for everything else: path, line, polyline, polygon, rect, circle, ellipse, g. No text, style, class, image or marker elements.
 
+Lettering is large handwriting, and you cannot change its size: a line of text is 32 units high and 12 units wide per character, so "192.168.1.10" takes 144 by 32. Give every label a clear place of that size, and make a box or table cell that holds one 12 units larger each way.
+
 Composition:
 - Fill the space with a 30 unit margin. One main object, large and central. Leave at least 40 units between separate things. Align things that belong together and space repeated things evenly.
 - Order: main structure, then details, then arrows and notes.
-- Lines: stroke="currentColor" stroke-width="3" fill="none". Colour carries meaning: #2563eb the key idea, #dc2626 forces, changes or errors, #16a34a results, #ea580c a fourth thing. Use at most three colours. Shade with the same colours and fill-opacity="0.14".
+- Lines: stroke="currentColor" stroke-width="3" fill="none". Colour carries meaning: #2563eb the key idea, #dc2626 forces, changes or errors, #16a34a results, #ea580c a fourth thing. Use at most three colours, and no others: greys and pastels cannot be seen on the board. Shade with the same colours and fill-opacity="0.14".
+- Room for about six separate objects and twelve labels. Keep each object to a few strokes, at least 50 units across, and never let two objects overlap. Name a thing once: its name and its value make one label.
 - Labels are one to three words or a symbol, in Unicode such as θ, μ, x², w₁, ≤; never LaTeX. Label the things that matter, not everything.
 - Keep arrows and labels apart: when arrows reach a line or an axis from below, put its labels above it, and the other way round. Labels that belong together sit on one level.
 - Draw only what is asked. No extra forces, dimensions, titles or legends. Never draw anything inside or on top of a node that has a label.
 - Show the idea itself: real shapes, proportions, positions and directions, not only boxes with words.
 - In SVG, y grows downward. A line with direction (dx, dy) has perpendiculars (dy, -dx) and (-dy, dx): check the sign so that arrows point away from surfaces.`;
-const merge = (a, b) => a.replace(/<\/svg>\s*$/i, (b.match(/<svg[^>]*>([\s\S]*)<\/svg>/i)?.[1] || '') + '</svg>');
+const merge = (a, b) => (lastSvg(a) || a).replace(/<\/svg>\s*$/i, () => (lastSvg(b)?.match(/<svg[^>]*>([\s\S]*)<\/svg>/i)?.[1] || '') + '</svg>');
 function lastArt() { // the latest drawing, with everything added to it
   let cur = null;
   for (const m of lesson.messages) if (m.art) parse(m.content, true).forEach((b, i) => { const a = m.art[i]; if (a) cur = b.type === 'add' && cur ? merge(cur, a) : a; });
@@ -1230,19 +1295,25 @@ function lastArt() { // the latest drawing, with everything added to it
 }
 const artist = teacher => models.find(m => m.name === $('artist').value) || teacher;
 async function drawArt(desc, model, signal, base, onDraft) {
-  const messages = [{ role: 'system', content: DRAW }, { role: 'user', content: base ? `This drawing is already on the board:\n${base}\n\nAdd to it: ${desc}\n\nTake coordinates from the existing elements so the new parts attach exactly. Output an <svg> with the same viewBox that contains ONLY the new elements, not the existing ones.` : desc }];
+  const messages = [{ role: 'system', content: DRAW }, { role: 'user', content: base ? `This drawing is already on the board:\n${base}\n\nAdd to it: ${desc}\n\nTake coordinates from the existing elements so the new parts attach exactly. Output an <svg> with the same viewBox that contains ONLY the new elements, not the existing ones.\n\nLabels on the board now, as left,top to right,bottom: ${rehearse('', base).places}\nKeep new parts and labels clear of these and of the existing shapes. Where there is no room beside a thing, put the label in an empty part of the board and join it with an <arrow heads="none">.` : desc }];
   const call = async () => {
-    let out = ''; const body = { model: model.name, stream: true, messages, options: isCloud(model) ? {} : { num_ctx: 16384 } };
-    if (model.capabilities?.includes('thinking')) body.think = false; // thinking makes a drawing take a minute
+    let out = ''; const body = { model: model.name, stream: true, messages, options: { temperature: .2, ...(isCloud(model) ? {} : { num_ctx: 16384 }) } }; // steadier geometry
+    if (model.capabilities?.includes('thinking')) body.think = needsAngles(desc); // half a minute slower, but without it the directions are often wrong. Other drawings do well without
     await stream(body, signal, t => { out += t; }); return out;
   };
-  let first = await call(), svg = first.match(/<svg[\s\S]*<\/svg>/i)?.[0];
-  if (!svg) { first = await call(); svg = first.match(/<svg[\s\S]*<\/svg>/i)?.[0]; }
+  let first = await call(), svg = lastSvg(first);
+  if (!svg) { first = await call(); svg = lastSvg(first); }
   if (!svg) return null;
-  const wrong = faults(svg, desc); if (!wrong.length) return svg; // a second call only when something measurable is off
-  onDraft?.(svg);
-  messages.push({ role: 'assistant', content: first }, { role: 'user', content: (wrong.length ? 'Measured on your drawing, and must be fixed:\n- ' + wrong.join('\n- ') + '\n\n' : '') + 'Check it as a strict reviewer. In a few short lines: is every direction, angle and contact point right (recompute them), does anything overlap a label, is anything missing or outside the viewBox? Then output the full corrected SVG' + (base ? ', still with only the new elements.' : '.') });
-  try { svg = (await call()).match(/<svg[\s\S]*<\/svg>/i)?.[0] || svg; } catch (e) { if (signal.aborted) throw e; }
+  const check = svg => { const { trouble, count } = rehearse(svg, base); return { wrong: [...faults(svg, desc), ...trouble.slice(0, 8)], count }; };
+  let { wrong, count } = check(svg), reply = first;
+  for (let i = 0; i < 2 && wrong.length; i++) { // another call only while something measurable is off
+    onDraft?.(svg);
+    messages.push({ role: 'assistant', content: reply }, { role: 'user', content: 'Measured on your drawing, and must be fixed:\n- ' + wrong.join('\n- ') + '\n\nMake room by moving things apart, enlarging boxes or leaving out decoration, and keep every label. Check it as a strict reviewer. In a few short lines: is every direction, angle and contact point right (recompute them), does anything overlap a label, is anything missing or outside the viewBox? Then output the full corrected SVG' + (base ? ', still with only the new elements.' : '.') });
+    try { reply = await call(); } catch (e) { if (signal.aborted) throw e; break; }
+    const better = lastSvg(reply), now = better && check(better); if (!now) break;
+    if (now.count >= count && now.wrong.length <= wrong.length) { svg = better; count = now.count; } else break;
+    wrong = now.wrong;
+  }
   return svg;
 }
 

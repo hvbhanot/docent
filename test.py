@@ -159,6 +159,9 @@ A.equal(parse(src, true)[1].body, '\\frac{1}{2}'); A.equal(parse('plain', true)[
 const q = parseQuiz('What is 2+2?\nA) 3\n*B) 4\n? Count.');
 A.equal(fixTex('\\\\frac{1}{2} \\\\, \\mu'), '\\frac{1}{2} \\, \\mu'); A.equal(fixTex('\\begin{aligned}a\\\\b\\end{aligned}'), '\\begin{aligned}a\\\\b\\end{aligned}');
 A.deepEqual(parsePlan('1. Limits: why they matter\n- **Rates** - change\nReview'), [{ name: 'Limits', about: 'why they matter' }, { name: 'Rates', about: 'change' }, { name: 'Review', about: '' }]);
+A.equal(lastSvg('<svg a><g/></svg> hmm, better: <svg b><path/></svg> done'), '<svg b><path/></svg>'); A.equal(lastSvg('no drawing'), null); A.equal(lastSvg('<svg cut off'), null);
+A.deepEqual(['a bell curve', 'the graph of f', 'a curved arrow and a wavy line'].map(isGraph), [true, true, false]);
+A.deepEqual(['a block on a ramp', 'a ray at 30° to the wall', 'a house with five devices'].map(needsAngles), [true, true, false]);
 A.deepEqual(parseCard('F?\n---\nB'), { front: 'F?', back: 'B' }); A.equal(parseCard('no back'), null);
 A.deepEqual([q.answer, q.options, q.why], [1, ['3', '4'], 'Count.']); A.equal(parseQuiz('Q\nA) 1\nB) 2'), null);
 """
