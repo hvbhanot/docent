@@ -18,7 +18,7 @@ Give Docent a topic, a problem or your notes. It plans a course, teaches it alou
 
 ## Set up
 
-https://github.com/user-attachments/assets/9bb4d115-6c59-4a24-b617-63457a9547e2
+https://github.com/user-attachments/assets/b50f6a98-e3be-4799-bbb4-866abee29dac
 
 You need macOS or Linux with Python 3. There are no Python packages to install.
 
@@ -70,4 +70,4 @@ Something not working? See [If something goes wrong](docs/guide.md#if-something-
 
 [MIT](LICENSE)
 
-Music in the first video: [Happy Beats & Business Moves Vol. 12](https://ende.app/en/song/12881-happy-beats-business-moves-vol-12) by Sascha Ende, shortened, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Music by Sascha Ende, shortened, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): [Happy Beats & Business Moves Vol. 12](https://ende.app/en/song/12881-happy-beats-business-moves-vol-12) in the first video, and [Vol. 9](https://ende.app/de/song/12874-happy-beats-business-moves-vol-9), slightly sped up, in the setup video.
