@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/logo.svg" width="96" alt="Docent logo: a person standing beside a curve, together forming a D"></p>
 <h1 align="center">Docent</h1>
 <p align="center">A tutor that talks, writes and draws on a whiteboard, running on your own Ollama models.</p>
-<p align="center"><a href="#set-up">Set up</a> &nbsp;·&nbsp; <a href="docs/guide.md">Using Docent</a> &nbsp;·&nbsp; <a href="docs/sharing.md">Accounts and sharing</a> &nbsp;·&nbsp; <a href="docs/docent.mp4">Watch with sound</a></p>
+<p align="center"><a href="#set-up">Set up</a> &nbsp;·&nbsp; <a href="docs/guide.md">Using Docent</a> &nbsp;·&nbsp; <a href="docs/sharing.md">Accounts and sharing</a> &nbsp;·&nbsp; <a href="https://cdn.jsdelivr.net/gh/hvbhanot/docent@main/docs/docent.mp4">Watch with sound</a></p>
 
-<a href="docs/docent.mp4"><img src="docs/docent.gif" width="100%" alt="Docent in 25 seconds: a question is typed, the marker draws a curve and its tangent on the board, and a popup question is answered"></a>
+<a href="https://cdn.jsdelivr.net/gh/hvbhanot/docent@main/docs/docent.mp4"><img src="docs/docent.gif" width="100%" alt="Docent in 25 seconds: a question is typed, the marker draws a curve and its tangent on the board, and a popup question is answered"></a>
 
 Give Docent a topic, a problem or your notes. It plans a course, teaches it aloud one section at a time, and stops to check that you are following. You can interrupt with a question whenever you like.
 
@@ -18,7 +18,7 @@ Give Docent a topic, a problem or your notes. It plans a course, teaches it alou
 
 ## Set up
 
-[![Setup video, 39 seconds: install Ollama, pull a teacher and a voice, run python3 server.py, open 127.0.0.1:8777](docs/setup.png)](docs/setup.mp4)
+[![Setup video, 39 seconds: install Ollama, pull a teacher and a voice, run python3 server.py, open 127.0.0.1:8777](docs/setup.png)](https://cdn.jsdelivr.net/gh/hvbhanot/docent@main/docs/setup.mp4)
 
 You need macOS or Linux with Python 3. There are no Python packages to install.
 
