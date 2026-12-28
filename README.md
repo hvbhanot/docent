@@ -2,9 +2,13 @@
 <h1 align="center">Docent</h1>
 <p align="center">A tutor that talks, writes and draws on a whiteboard, running on your own Ollama models.</p>
 
-![A lesson on derivatives: the transcript on the left, and the whiteboard with a hand-drawn graph on the right](docs/lesson.png)
+[![Docent in 25 seconds: a question is typed, the marker draws a curve and its tangent on the board, and a popup question is answered](docs/docent.gif)](docs/docent.mp4)
+
+<p align="center"><a href="docs/docent.mp4">Watch it with sound</a> (25 seconds)</p>
 
 Give Docent a topic, a problem or your notes. It plans a course, teaches it aloud one section at a time, and stops to check that you are following. You can interrupt with a question whenever you like.
+
+![A lesson on derivatives: the transcript on the left, and the whiteboard with a hand-drawn graph on the right](docs/lesson.png)
 
 ## Set up
 
