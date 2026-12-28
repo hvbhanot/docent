@@ -3,7 +3,7 @@
 <p align="center">A tutor that talks, writes and draws on a whiteboard, running on your own Ollama models.</p>
 <p align="center"><a href="#set-up">Set up</a> &nbsp;·&nbsp; <a href="docs/guide.md">Using Docent</a> &nbsp;·&nbsp; <a href="docs/sharing.md">Accounts and sharing</a></p>
 
-https://github.com/user-attachments/assets/b22e4d74-7d1b-44e3-9b5d-f83534e249be
+https://github.com/user-attachments/assets/a4dfecb4-2bc0-47f4-b68d-16c6e3bebf82
 
 Give Docent a topic, a problem or your notes. It plans a course, teaches it aloud one section at a time, and stops to check that you are following. You can interrupt with a question whenever you like.
 
@@ -69,3 +69,5 @@ Something not working? See [If something goes wrong](docs/guide.md#if-something-
 ## License
 
 [MIT](LICENSE)
+
+Music in the first video: [Happy Beats & Business Moves Vol. 12](https://ende.app/en/song/12881-happy-beats-business-moves-vol-12) by Sascha Ende, shortened, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
